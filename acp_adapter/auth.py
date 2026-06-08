@@ -12,7 +12,7 @@ def detect_provider() -> Optional[str]:
     """Resolve the active Hermes runtime provider, or None if unavailable.
 
     Treats a ``Callable`` ``api_key`` (Azure Foundry Entra ID bearer
-    token provider — see :mod:`agent.azure_identity_adapter`) as a valid
+    token provider) as a valid
     credential. Without this, ACP sessions for Entra-configured Foundry
     deployments silently default to ``"openrouter"`` and the ACP auth
     handshake rejects the legitimate provider.

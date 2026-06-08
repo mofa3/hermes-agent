@@ -601,7 +601,6 @@ def _build_anthropic_client_with_bearer_hook(
     normalize_proxy_env_vars()
 
     from httpx import Timeout
-    from agent.azure_identity_adapter import build_bearer_http_client
 
     _read_timeout = timeout if (isinstance(timeout, (int, float)) and timeout > 0) else 900.0
     timeout_obj = Timeout(timeout=float(_read_timeout), connect=10.0)
@@ -655,7 +654,7 @@ def build_anthropic_client(
     * a static ``str`` — the historical contract for all key-based and
       OAuth flows.
     * a ``Callable[[], str]`` — an Entra ID bearer token provider from
-      :mod:`agent.azure_identity_adapter`. The Anthropic SDK itself
+      The Anthropic SDK itself
       requires a static string, so when given a callable we construct
       a custom ``httpx.Client`` with a request event hook that mints a
       fresh JWT per outbound request and rewrites the ``Authorization``
@@ -1039,7 +1038,7 @@ def _write_claude_code_credentials(
             # both the temp file and the destination briefly inherited the
             # process umask (commonly 0o644 = world-readable), exposing
             # Claude Code OAuth tokens to other local users between create
-            # and chmod. Mirrors agent/google_oauth.py (#19673) and
+            # and chmod.
             # tools/mcp_oauth.py (#21148). Parent dir (~/.claude/) is
             # owned by Claude Code itself, so we leave its mode alone.
             fd = os.open(

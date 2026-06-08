@@ -2,7 +2,7 @@
 
 This module implements Authorization Code + PKCE (S256) OAuth against Google's
 accounts.google.com endpoints. The resulting access token is used by
-``agent.gemini_cloudcode_adapter`` to talk to ``cloudcode-pa.googleapis.com``
+the Gemini Cloud Code adapter to talk to ``cloudcode-pa.googleapis.com``
 (Google's Code Assist backend that powers the Gemini CLI's free and paid tiers).
 
 Synthesized from:

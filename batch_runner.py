@@ -865,7 +865,7 @@ class BatchRunner:
         # Prepare configuration for workers.
         #
         # ``self.api_key`` may be a zero-arg callable (Azure Foundry Entra ID
-        # bearer provider returned by ``agent.azure_identity_adapter``). Such
+        # bearer provider). Such
         # closures are not safely picklable across the multiprocessing.Pool
         # boundary. Drop the callable here and let each worker rebuild its
         # own provider via ``resolve_runtime_provider()``, which reads
