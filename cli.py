@@ -877,7 +877,6 @@ def set_secret_capture_callback(*args, **kwargs):
 
 
 def _cleanup_all_browsers(*args, **kwargs):
-    from tools.browser_tool import _emergency_cleanup_all_sessions
 
     return _emergency_cleanup_all_sessions(*args, **kwargs)
 

@@ -746,7 +746,6 @@ def _ensure_web_plugins_loaded() -> None:
     ``FIRECRAWL_API_KEY`` set. The symptom is a misleading "No web extract
     provider configured" error (issue #27580).
 
-    Mirrors :func:`tools.browser_tool._ensure_browser_plugins_loaded` exactly:
     the underlying discovery call is idempotent and cheap on subsequent
     invocations.
     """
