@@ -24,7 +24,7 @@ Authentication modes:
     probe sends both ``api-key:`` and ``Authorization: Bearer`` headers
     so we hit any Azure deployment regardless of which header it expects.
   - ``entra_id``: the wizard passes a ``token_provider`` callable from
-    :mod:`agent.azure_identity_adapter`. The probe mints exactly one
+    the Azure identity adapter. The probe mints exactly one
     bearer JWT, sends **only** ``Authorization: Bearer <jwt>`` (never
     ``api-key:``), and never persists the token. This matches Microsoft's
     documented contract for keyless inference.

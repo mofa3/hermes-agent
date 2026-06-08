@@ -1794,7 +1794,7 @@ def run_doctor(args):
         the token-service / CLI chain for users on plain API-key Azure.
 
         Bounded by a 10s timeout (via
-        :func:`agent.azure_identity_adapter.describe_active_credential`)
+        describe_active_credential)
         so a slow token service can't pad the doctor run.
         """
         label = "Azure Foundry (Entra ID)".ljust(28)

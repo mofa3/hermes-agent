@@ -921,12 +921,12 @@ def _resolve_azure_foundry_runtime(
 
     When ``model.auth_mode == "entra_id"`` (and the model is OpenAI-style),
     the returned ``api_key`` is a zero-arg callable produced by
-    :func:`agent.azure_identity_adapter.build_token_provider` rather than
+    a token provider rather than
     a string. Downstream code that constructs an OpenAI SDK client passes
     this through unchanged (the SDK accepts ``Callable[[], str]`` for
     ``api_key`` and calls it before every request). Code paths that need
     a string (logging, manual HTTP probes, header injection) must use the
-    helpers in ``agent.azure_identity_adapter``.
+    helpers.
 
     Raises :class:`AuthError` when required values are missing.
     """

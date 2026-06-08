@@ -533,7 +533,6 @@ def _interactive_auth() -> None:
 
     # Show AWS Bedrock credential status (not in the pool — uses boto3 chain)
     try:
-        from agent.bedrock_adapter import has_aws_credentials, resolve_aws_auth_env_var, resolve_bedrock_region
         if has_aws_credentials():
             auth_source = resolve_aws_auth_env_var() or "unknown"
             region = resolve_bedrock_region()
@@ -550,7 +549,7 @@ def _interactive_auth() -> None:
                 print(f"  Identity: (could not resolve — boto3 STS call failed)")
             print()
     except ImportError:
-        pass  # boto3 or bedrock_adapter not available
+        pass
 
     # Show Azure Foundry Entra ID status
     try:
