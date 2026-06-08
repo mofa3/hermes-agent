@@ -242,7 +242,7 @@ def init_agent(
             NOTE: Anthropic Sonnet 4.6+ and Opus 4.6+ reject a conversation that ends on an
             assistant-role message (400 error).  For those models use structured outputs or
             output_config.format instead of a trailing-assistant prefill.
-        platform (str): The interface platform the user is on (e.g. "cli", "telegram", "discord", "whatsapp").
+        platform (str): The interface platform the user is on (e.g. "cli", "telegram", "discord").
             Used to inject platform-specific formatting hints into the system prompt.
         skip_context_files (bool): If True, skip auto-injection of SOUL.md, AGENTS.md, and .cursorrules
             into the system prompt. Use this for batch processing and data generation to avoid
@@ -263,7 +263,7 @@ def init_agent(
     agent.verbose_logging = verbose_logging
     agent.quiet_mode = quiet_mode
     agent.ephemeral_system_prompt = ephemeral_system_prompt
-    agent.platform = platform  # "cli", "telegram", "discord", "whatsapp", etc.
+    agent.platform = platform  # "cli", "telegram", "discord", etc.
     agent._user_id = user_id  # Platform user identifier (gateway sessions)
     agent._user_id_alt = user_id_alt  # Optional stable alternate platform identifier
     agent._user_name = user_name

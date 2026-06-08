@@ -2641,13 +2641,6 @@ _PLATFORM_OVERRIDES: dict[str, dict[str, Any]] = {
         "env_vars": ("SIGNAL_HTTP_URL", "SIGNAL_ACCOUNT", "SIGNAL_ALLOWED_USERS"),
         "required_env": ("SIGNAL_HTTP_URL", "SIGNAL_ACCOUNT"),
     },
-    "whatsapp": {
-        "name": "WhatsApp",
-        "description": "Use Hermes through the bundled WhatsApp bridge with QR-based auth.",
-        "docs_url": "https://github.com/tulir/whatsmeow",
-        "env_vars": ("WHATSAPP_ENABLED", "WHATSAPP_MODE", "WHATSAPP_ALLOWED_USERS"),
-        "required_env": (),
-    },
     "homeassistant": {
         "name": "Home Assistant",
         "description": "Control your smart home from Hermes via Home Assistant.",
@@ -2783,7 +2776,6 @@ _PLATFORM_ORDER: tuple[str, ...] = (
     "slack",
     "mattermost",
     "matrix",
-    "whatsapp",
     "signal",
     "bluebubbles",
     "homeassistant",
@@ -2816,20 +2808,6 @@ _MESSAGING_ENV_FALLBACKS: dict[str, dict[str, Any]] = {
     "SIGNAL_ALLOWED_USERS": {
         "description": "Comma-separated Signal users allowed to use the bot",
         "prompt": "Allowed Signal users",
-    },
-    "WHATSAPP_ENABLED": {
-        "description": "Enable the WhatsApp gateway adapter",
-        "prompt": "Enable WhatsApp",
-        "advanced": True,
-    },
-    "WHATSAPP_MODE": {
-        "description": "WhatsApp bridge mode",
-        "prompt": "WhatsApp mode",
-        "advanced": True,
-    },
-    "WHATSAPP_ALLOWED_USERS": {
-        "description": "Comma-separated WhatsApp users allowed to use the bot",
-        "prompt": "Allowed WhatsApp users",
     },
     "HASS_URL": {
         "description": "Home Assistant base URL, e.g. https://homeassistant.local:8123",
