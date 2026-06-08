@@ -26,7 +26,6 @@ from typing import Any, Callable, Optional
 from gateway.stream_events import (
     Commentary,
     GatewayNotice,
-    LongToolHint,
     MessageChunk,
     MessageStop,
     StreamEvent,
@@ -59,8 +58,8 @@ class GatewayEventDispatcher:
         / "off").
     preview_max_len:
         Resolved ``tool_preview_length`` (0 = no cap in verbose mode).
-    on_long_tool / on_notice:
-        Optional hooks for LongToolHint / GatewayNotice events, letting the
+    on_notice:
+        Optional hook for GatewayNotice events, letting the
         gateway own the "should I surface this here?" decision.
     """
 
@@ -72,7 +71,6 @@ class GatewayEventDispatcher:
         enqueue_tool_line: Optional[Callable[[Any], None]] = None,
         tool_mode: str = "all",
         preview_max_len: int = 40,
-        on_long_tool: Optional[Callable[[LongToolHint], None]] = None,
         on_notice: Optional[Callable[[GatewayNotice], None]] = None,
     ) -> None:
         self.adapter = adapter
@@ -80,7 +78,6 @@ class GatewayEventDispatcher:
         self._enqueue_tool_line = enqueue_tool_line
         self.tool_mode = tool_mode or "all"
         self.preview_max_len = preview_max_len
-        self._on_long_tool = on_long_tool
         self._on_notice = on_notice
         # "new" mode dedup — only report when the tool changes.
         self._last_tool: Optional[str] = None
@@ -116,11 +113,6 @@ class GatewayEventDispatcher:
         if isinstance(event, ToolCallFinished):
             # Default: no chrome on completion (matches today — the gateway only
             # rendered "started" events).  Completion drives onboarding hints.
-            return
-
-        if isinstance(event, LongToolHint):
-            if self._on_long_tool is not None:
-                self._on_long_tool(event)
             return
 
         if isinstance(event, GatewayNotice):

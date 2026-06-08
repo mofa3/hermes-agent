@@ -119,19 +119,6 @@ class ToolCallFinished:
 # ── Gateway control / lifecycle events ───────────────────────────────────────
 
 @dataclass(frozen=True)
-class LongToolHint:
-    """One-shot onboarding nudge when a tool runs longer than the threshold.
-
-    The gateway gates this on platform capability (the /verbose command must be
-    usable) and on the user not having seen the hint before.  Modeled as an
-    event so the *gateway* owns the "should I surface this here?" decision rather
-    than the agent.
-    """
-    tool_name: str = ""
-    duration: float = 0.0
-
-
-@dataclass(frozen=True)
 class GatewayNotice:
     """A gateway-originated control message (restart, online, long-run notice).
 
@@ -154,7 +141,6 @@ StreamEvent = Union[
     Commentary,
     ToolCallChunk,
     ToolCallFinished,
-    LongToolHint,
     GatewayNotice,
 ]
 
@@ -165,7 +151,6 @@ __all__ = [
     "Commentary",
     "ToolCallChunk",
     "ToolCallFinished",
-    "LongToolHint",
     "GatewayNotice",
     "StreamEvent",
 ]
