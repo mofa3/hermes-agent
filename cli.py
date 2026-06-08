@@ -1617,7 +1617,7 @@ def _hex_to_ansi(hex_color: str, *, bold: bool = False) -> str:
 # ────────────────────────────────────────────────────────────────────────
 # Light/dark terminal mode detection.
 #
-# Mirrors ui-tui/src/theme.ts detectLightMode().  Used to decide whether
+# Used to decide whether
 # to remap "near-white" skin colors (e.g. #FFF8DC banner_text, #B8860B
 # banner_dim) to darker equivalents that are readable on a light
 # Terminal.app / iTerm2 background.
@@ -10094,9 +10094,7 @@ class HermesCLI:
         turn (the same UX failure mode that motivated this entire fix), since
         ``_session_yolo`` is keyed by session id.
 
-        Mirrors ``tui_gateway/server.py`` (~line 1297-1305) which performs the
-        same transfer for the TUI's session-rename path. No-op when YOLO
-        wasn't enabled or when the ids match.
+        No-op when YOLO wasn't enabled or when the ids match.
         """
         if not old_session_id or not new_session_id or old_session_id == new_session_id:
             return
@@ -10141,9 +10139,8 @@ class HermesCLI:
     def _toggle_yolo(self):
         """Toggle YOLO mode — skip all dangerous command approval prompts.
 
-        Per-session toggle that mirrors the gateway and TUI ``/yolo`` handlers
-        (see ``gateway/run.py:_handle_yolo_command`` and
-        ``tui_gateway/server.py`` key=="yolo"). We deliberately do NOT mutate
+        Per-session toggle that mirrors the gateway ``/yolo`` handlers
+        (see ``gateway/run.py:_handle_yolo_command``). We deliberately do NOT mutate
         ``HERMES_YOLO_MODE`` here — that env var is read once at module import
         time into ``tools.approval._YOLO_MODE_FROZEN`` to keep prompt-injected
         skills from flipping the bypass mid-session, so setting it after CLI
@@ -12355,8 +12352,7 @@ class HermesCLI:
                 # Set callbacks inside the agent thread so thread-local storage
                 # in terminal_tool is populated for this thread.  The main thread
                 # registration (run() line ~9046) is invisible here because
-                # _callback_tls is threading.local().  Matches the pattern used
-                # by acp_adapter/server.py for ACP sessions.
+                # _callback_tls is threading.local().
                 set_sudo_password_callback(self._sudo_password_callback)
                 set_approval_callback(self._approval_callback)
                 try:
@@ -12367,7 +12363,7 @@ class HermesCLI:
                 # ``tools.approval.is_current_session_yolo_enabled()`` resolves
                 # against the same key that ``/yolo`` toggles under (see
                 # ``_toggle_yolo`` → ``enable_session_yolo(self.session_id)``).
-                # Mirrors ``tui_gateway/server.py`` and ``gateway/run.py`` which
+                # Mirrors ``gateway/run.py`` which
                 # bind the same contextvar before invoking the agent.
                 try:
                     from tools.approval import (

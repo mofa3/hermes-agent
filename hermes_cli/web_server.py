@@ -145,7 +145,7 @@ _SESSION_HEADER_NAME = "X-Hermes-Session-Token"
 # unconditional part of the dashboard.  Kept as a module-level constant (rather
 # than inlining ``True`` at every gate) so the WS endpoints and the SPA token
 # injection share a single, testable seam.
-_DASHBOARD_EMBEDDED_CHAT_ENABLED = True
+_DASHBOARD_EMBEDDED_CHAT_ENABLED = False
 
 # Simple rate limiter for the reveal endpoint
 _reveal_timestamps: List[float] = []
@@ -2033,8 +2033,6 @@ def get_model_info():
 
 # ---------------------------------------------------------------------------
 # Model assignment — pick provider+model for main slot or auxiliary slots.
-# Mirrors the model.options JSON-RPC from tui_gateway but uses REST so the
-# Models page (which has no chat PTY open) can drive it.
 # ---------------------------------------------------------------------------
 
 # Canonical auxiliary task slots. Keep in sync with DEFAULT_CONFIG["auxiliary"]
@@ -2058,7 +2056,7 @@ _AUX_TASK_SLOTS: Tuple[str, ...] = (
 def get_model_options():
     """Return authenticated providers + their curated model lists.
 
-    REST equivalent of the ``model.options`` JSON-RPC on tui_gateway, so the
+    REST equivalent of the ``model.options`` JSON-RPC, so the
     dashboard Models page can render the picker without a live chat session.
     The response shape matches ``model.options`` 1:1 so ``ModelPickerDialog``
     can share the same types.

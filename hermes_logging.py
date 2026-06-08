@@ -153,7 +153,6 @@ COMPONENT_PREFIXES = {
     "gui": (
         "hermes_cli.web_server",
         "hermes_cli.pty_bridge",
-        "tui_gateway",
         "uvicorn",
     ),
 }

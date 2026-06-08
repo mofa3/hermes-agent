@@ -471,7 +471,7 @@ FEISHU, WECOM, WECOM_CALLBACK, WEIXIN, BLUEBUBBLES, QQBOT, YUANBAO
 | `hermes_cli/skills_config.py` | Skills配置 |
 | `hermes_cli/skills_hub.py` | Skills市场 |
 | `hermes_cli/bundles.py` | Skills打包 |
-| `hermes_cli/profiles.py` | Skills配置文件 |
+| `hermes_cli/profiles.py` | ✅ KEEP — 多实例隔离系统，企业多租户部署需要 |
 | `hermes_cli/profile_describer.py` | Skills配置描述 |
 | `hermes_cli/profile_distribution.py` | Skills配置分发 |
 | `hermes_cli/curator.py` | 策展CLI |
