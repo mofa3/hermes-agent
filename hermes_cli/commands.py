@@ -449,22 +449,7 @@ def _iter_plugin_command_entries() -> list[tuple[str, str, str]]:
     (which can trigger filesystem scans and environment-dependent
     behavior).
     """
-    try:
-        from hermes_cli.plugins import get_plugin_commands
-    except Exception:
-        return []
-    try:
-        commands = get_plugin_commands() or {}
-    except Exception:
-        return []
-    entries: list[tuple[str, str, str]] = []
-    for name, meta in commands.items():
-        if not isinstance(name, str) or not isinstance(meta, dict):
-            continue
-        description = str(meta.get("description") or f"Run /{name}")
-        args_hint = str(meta.get("args_hint") or "").strip()
-        entries.append((name, description, args_hint))
-    return entries
+    return []
 
 
 def telegram_bot_commands() -> list[tuple[str, str]]:
@@ -1241,19 +1226,9 @@ class SlashCommandCompleter(Completer):
                     display_meta=desc,
                 )
 
-        # Plugin-registered slash commands
+        # Plugin-registered slash commands — removed
         try:
-            from hermes_cli.plugins import get_plugin_commands
-            for cmd_name, cmd_info in get_plugin_commands().items():
-                if cmd_name.startswith(word):
-                    desc = str(cmd_info.get("description", "Plugin command"))
-                    short_desc = desc[:50] + ("..." if len(desc) > 50 else "")
-                    yield Completion(
-                        self._completion_text(cmd_name, word),
-                        start_position=-len(word),
-                        display=f"/{cmd_name}",
-                        display_meta=f"🔌 {short_desc}",
-                    )
+            pass  # hook removed
         except Exception:
             pass
 

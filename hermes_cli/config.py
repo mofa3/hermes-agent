@@ -1501,7 +1501,7 @@ DEFAULT_CONFIG = {
         # explicit ``secret`` (32+ random bytes, base64/hex/raw) for
         # stable multi-worker / restart-surviving sessions. Compute a
         # ``password_hash`` with
-        # ``python -c "from plugins.dashboard_auth.basic import hash_password; print(hash_password('PW'))"``.
+        # ``python -c "<hash_command>"``
         "basic_auth": {
             "username": "",  # blank → plugin no-op (no password provider)
             "password_hash": "",  # scrypt$... (preferred — no plaintext at rest)

@@ -1794,14 +1794,6 @@ def _all_aux_tasks() -> list[tuple[str, str, str]]:
     in the same surfaces as built-in ones without core knowing about them.
     """
     tasks = list(_AUX_TASKS)
-    try:
-        from hermes_cli.plugins import get_plugin_auxiliary_tasks
-        for entry in get_plugin_auxiliary_tasks():
-            tasks.append((entry["key"], entry["display_name"], entry["description"]))
-    except Exception:
-        # Plugin discovery failure must not break the aux config UI.
-        # Built-in tasks remain available.
-        pass
     return tasks
 
 
@@ -9389,8 +9381,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
 
         # Sync Honcho host blocks to all profiles
         try:
-            from plugins.memory.honcho.cli import sync_honcho_profiles_quiet
-
+            
             synced = sync_honcho_profiles_quiet()
             if synced:
                 print(f"\n-> Honcho: synced {synced} profile(s)")
@@ -10385,8 +10376,7 @@ def cmd_profile(args):
             # Auto-clone Honcho config for the new profile (only with --clone/--clone-all)
             if clone or clone_all:
                 try:
-                    from plugins.memory.honcho.cli import clone_honcho_for_profile
-
+                    
                     if clone_honcho_for_profile(name):
                         print(f"Honcho config cloned (peer: {name})")
                 except Exception:
@@ -11004,8 +10994,7 @@ def cmd_dashboard(args):
     # the dashboard's server-side runtime depends on plugin-registered
     # providers (image_gen, web, dashboard_auth, …).
     try:
-        from hermes_cli.plugins import discover_plugins
-        discover_plugins()
+                discover_plugins()
     except Exception as exc:
         # Discovery failures must not block dashboard startup outright —
         # log and proceed; the gate's fail-closed branch will surface
@@ -11219,8 +11208,7 @@ def _prepare_agent_startup(args) -> None:
 
     _accept_hooks = bool(getattr(args, "accept_hooks", False))
     try:
-        from hermes_cli.plugins import discover_plugins
-
+        
         discover_plugins()
     except Exception:
         logger.warning(
@@ -13068,8 +13056,7 @@ Examples:
     plugins_disable.add_argument("name", help="Plugin name to disable")
 
     def cmd_plugins(args):
-        from hermes_cli.plugins_cmd import plugins_command
-
+        
         plugins_command(args)
 
     plugins_parser.set_defaults(func=cmd_plugins)
@@ -13087,9 +13074,7 @@ Examples:
     # =========================================================================
     if _plugin_cli_discovery_needed():
         try:
-            from plugins.memory import discover_plugin_cli_commands
-            from hermes_cli.plugins import discover_plugins, get_plugin_manager
-
+                        
             seen_plugin_commands = set()
             for cmd_info in discover_plugin_cli_commands():
                 plugin_parser = subparsers.add_parser(

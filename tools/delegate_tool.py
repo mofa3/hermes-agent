@@ -1207,8 +1207,7 @@ def _build_child_agent(
             logger.debug("spawn_requested relay failed: %s", exc)
 
     try:
-        from hermes_cli.plugins import invoke_hook as _invoke_hook
-        _invoke_hook(
+                _invoke_hook(
             "subagent_start",
             parent_session_id=getattr(parent_agent, "session_id", None),
             parent_turn_id=getattr(parent_agent, "_current_turn_id", "") or "",
@@ -2295,10 +2294,7 @@ def delegate_task(
     # _run_single_child (or the fabricated-entry branches above) before the
     # child was closed.
     _parent_session_id = getattr(parent_agent, "session_id", None)
-    try:
-        from hermes_cli.plugins import invoke_hook as _invoke_hook
-    except Exception:
-        _invoke_hook = None
+    _invoke_hook = None
     # Aggregate child spend here so the parent's footer/UI reflect the true
     # cost of a subagent-heavy turn.  Port of Kilo-Org/kilocode#9448.  Each
     # child's cost was captured in _run_single_child before its AIAgent was

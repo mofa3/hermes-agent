@@ -1105,7 +1105,6 @@ def init_agent(
 
             if _mem_provider_name and _mem_provider_name.strip():
                 from agent.memory_manager import MemoryManager as _MemoryManager
-                from plugins.memory import load_memory_provider as _load_mem
                 agent._memory_manager = _MemoryManager()
                 _mp = _load_mem(_mem_provider_name)
                 if _mp and _mp.is_available():
@@ -1418,20 +1417,13 @@ def init_agent(
     if _engine_name != "compressor":
         # Try loading from plugins/context_engine/<name>/
         try:
-            from plugins.context_engine import load_context_engine
-            _selected_engine = load_context_engine(_engine_name)
+                        _selected_engine = load_context_engine(_engine_name)
         except Exception as _ce_load_err:
             _ra().logger.debug("Context engine load from plugins/context_engine/: %s", _ce_load_err)
 
-        # Try general plugin system as fallback
+        # Try general plugin system as fallback — removed
         if _selected_engine is None:
-            try:
-                from hermes_cli.plugins import get_plugin_context_engine
-                _candidate = get_plugin_context_engine()
-                if _candidate and _candidate.name == _engine_name:
-                    _selected_engine = _candidate
-            except Exception:
-                pass
+            pass  # hook removed
 
         if _selected_engine is None:
             _ra().logger.warning(

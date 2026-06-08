@@ -56,21 +56,7 @@ def _fire_approval_hook(hook_name: str, **kwargs) -> None:
     Only fires for the two approval-specific hooks in VALID_HOOKS:
     pre_approval_request, post_approval_response.
     """
-    try:
-        from hermes_cli.plugins import invoke_hook
-    except Exception:
-        # Plugin system not available in this execution context
-        # (e.g. bare tool-only imports, minimal test environments).
-        return
-    try:
-        kwargs.setdefault("turn_id", _approval_turn_id.get())
-        kwargs.setdefault("tool_call_id", _approval_tool_call_id.get())
-        invoke_hook(hook_name, **kwargs)
-    except Exception as exc:
-        # invoke_hook() already swallows per-callback errors, so reaching here
-        # means the dispatch layer itself failed. Log and move on -- approval
-        # flow is safety-critical, plugin observability is not.
-        logger.debug("Approval hook %s dispatch failed: %s", hook_name, exc)
+    return
 
 
 
