@@ -15,16 +15,6 @@ from hermes_constants import get_hermes_home, get_skills_dir, is_wsl
 from typing import Optional
 
 from agent.runtime_cwd import resolve_agent_cwd
-from agent.skill_utils import (
-    extract_skill_conditions,
-    extract_skill_description,
-    get_all_skills_dirs,
-    get_disabled_skill_names,
-    iter_skill_index_files,
-    parse_frontmatter,
-    skill_matches_environment,
-    skill_matches_platform,
-)
 from utils import atomic_json_write
 
 logger = logging.getLogger(__name__)

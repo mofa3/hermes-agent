@@ -1473,10 +1473,7 @@ def _check_unavailable_skill(command_name: str) -> str | None:
     """
     # Normalize: command uses hyphens, skill names may use hyphens or underscores
     normalized = command_name.lower().replace("_", "-")
-    try:
-        from tools.skills_tool import _get_disabled_skill_names
-        from agent.skill_utils import get_all_skills_dirs, is_excluded_skill_path
-        disabled = _get_disabled_skill_names()
+    try:        disabled = _get_disabled_skill_names()
 
         # Check disabled skills across all dirs (local + external)
         for skills_dir in get_all_skills_dirs():

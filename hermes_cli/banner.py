@@ -96,9 +96,7 @@ def get_available_skills() -> Dict[str, List[str]]:
     handles platform gating (``platforms:`` frontmatter) and respects the
     user's ``skills.disabled`` config list.
     """
-    try:
-        from tools.skills_tool import _find_all_skills
-        all_skills = _find_all_skills()  # already filtered
+    try:        all_skills = _find_all_skills()  # already filtered
     except Exception:
         return {}
 

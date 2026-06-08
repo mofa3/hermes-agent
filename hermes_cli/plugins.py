@@ -940,8 +940,6 @@ class PluginContext:
             ValueError: if *name* contains ``':'`` or invalid characters.
             FileNotFoundError: if *path* does not exist.
         """
-        from agent.skill_utils import _NAMESPACE_RE
-
         if ":" in name:
             raise ValueError(
                 f"Skill name '{name}' must not contain ':' "

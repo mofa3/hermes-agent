@@ -228,19 +228,6 @@ def get_skills_directory_mount(
             "container_path": f"{container_base.rstrip('/')}/skills",
         })
 
-    # Mount external skill dirs
-    try:
-        from agent.skill_utils import get_external_skills_dirs
-        for idx, ext_dir in enumerate(get_external_skills_dirs()):
-            if ext_dir.is_dir():
-                host_path = _safe_skills_path(ext_dir)
-                mounts.append({
-                    "host_path": host_path,
-                    "container_path": f"{container_base.rstrip('/')}/external_skills/{idx}",
-                })
-    except ImportError:
-        pass
-
     return mounts
 
 
@@ -314,24 +301,6 @@ def iter_skills_files(
                 "host_path": str(item),
                 "container_path": f"{container_root}/{rel}",
             })
-
-    # Include external skill dirs
-    try:
-        from agent.skill_utils import get_external_skills_dirs
-        for idx, ext_dir in enumerate(get_external_skills_dirs()):
-            if not ext_dir.is_dir():
-                continue
-            container_root = f"{container_base.rstrip('/')}/external_skills/{idx}"
-            for item in ext_dir.rglob("*"):
-                if item.is_symlink() or not item.is_file():
-                    continue
-                rel = item.relative_to(ext_dir)
-                result.append({
-                    "host_path": str(item),
-                    "container_path": f"{container_root}/{rel}",
-                })
-    except ImportError:
-        pass
 
     return result
 
