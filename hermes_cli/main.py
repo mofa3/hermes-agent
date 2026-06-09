@@ -1150,33 +1150,9 @@ def cmd_chat(args):
     # First-run guard: check if any provider is configured before launching
     if not _has_any_provider_configured():
         print()
-        print(
-            "It looks like Hermes isn't configured yet -- no API keys or providers found."
-        )
+        print("No API keys or providers configured.")
+        print("Set provider credentials in ~/.hermes/.env or config.yaml.")
         print()
-        print("  Run:  hermes setup")
-        print()
-
-        from hermes_cli.setup import (
-            is_interactive_stdin,
-            print_noninteractive_setup_guidance,
-        )
-
-        if not is_interactive_stdin():
-            print_noninteractive_setup_guidance(
-                "No interactive TTY detected for the first-run setup prompt."
-            )
-            sys.exit(1)
-
-        try:
-            reply = input("Run setup now? [Y/n] ").strip().lower()
-        except (EOFError, KeyboardInterrupt):
-            reply = "n"
-        if reply in {"", "y", "yes"}:
-            cmd_setup(args)
-            return
-        print()
-        print("You can run 'hermes setup' at any time to configure.")
         sys.exit(1)
 
     # Start update check in background (runs while other init happens).
@@ -1255,32 +1231,22 @@ def cmd_gateway(args):
 
 
 
-def cmd_setup(args):
-    """Interactive setup wizard."""
-    from hermes_cli.setup import run_setup_wizard
-
-    run_setup_wizard(args)
-
-
 def cmd_postinstall(args):
-    """One-shot bootstrap for pip users: install non-Python deps + run setup."""
+    """One-shot bootstrap for pip users: install non-Python deps."""
     from hermes_cli.config import stamp_install_method
     from hermes_cli.dep_ensure import ensure_dependency
 
     stamp_install_method("pip")
 
-    print("⚕ Hermes post-install bootstrap")
+    print("Hermes post-install bootstrap")
     print()
 
     for dep in ("node", "browser", "ripgrep", "ffmpeg"):
         ensure_dependency(dep)
 
-    if not _has_any_provider_configured():
-        print()
-        cmd_setup(args)
-    else:
-        print()
-        print("✓ Post-install complete.")
+    print()
+    print("Post-install complete.")
+    print("Set provider credentials in ~/.hermes/.env or config.yaml.")
 
 
 def cmd_model(args):
@@ -2121,17 +2087,7 @@ def _prompt_provider_choice(choices, *, default=0):
     stdin, non-TTY environments).  Returns the selected index, or None
     if the user cancels.
     """
-    try:
-        from hermes_cli.setup import _curses_prompt_choice
-
-        idx = _curses_prompt_choice("Select provider:", choices, default)
-        if idx >= 0:
-            print()
-            return idx
-    except Exception:
-        pass
-
-    # Fallback: numbered list
+    # Numbered list fallback
     print("Select provider:")
     for i, c in enumerate(choices, 1):
         marker = "→" if i - 1 == default else " "
@@ -11506,51 +11462,6 @@ def main():
         # failure break the CLI overall.
         logger.debug("LSP CLI registration failed: %s", _lsp_err)
 
-    # =========================================================================
-    # setup command
-    # =========================================================================
-    setup_parser = subparsers.add_parser(
-        "setup",
-        help="Interactive setup wizard",
-        description="Configure Hermes Agent with an interactive wizard. "
-        "Run a specific section: hermes setup model|tts|terminal|gateway|tools|agent",
-    )
-    setup_parser.add_argument(
-        "section",
-        nargs="?",
-        choices=["model", "tts", "terminal", "gateway", "tools", "agent"],
-        default=None,
-        help="Run a specific setup section instead of the full wizard",
-    )
-    setup_parser.add_argument(
-        "--non-interactive",
-        action="store_true",
-        help="Non-interactive mode (use defaults/env vars)",
-    )
-    setup_parser.add_argument(
-        "--reset", action="store_true", help="Reset configuration to defaults"
-    )
-    setup_parser.add_argument(
-        "--reconfigure",
-        action="store_true",
-        help="(Default on existing installs.) Re-run the full wizard, "
-        "showing current values as defaults. Kept for backwards "
-        "compatibility — a bare 'hermes setup' now does this.",
-    )
-    setup_parser.add_argument(
-        "--quick",
-        action="store_true",
-        help="On existing installs: only prompt for items that are missing "
-        "or unset, instead of running the full reconfigure wizard.",
-    )
-    setup_parser.add_argument(
-        "--portal",
-        action="store_true",
-        help="One-shot Nous Portal setup: log in via OAuth, pick a Nous "
-        "model, set Nous as the inference provider, and opt into the Tool "
-        "Gateway. Skips the rest of the wizard.",
-    )
-    setup_parser.set_defaults(func=cmd_setup)
 
     # =========================================================================
     # postinstall command
