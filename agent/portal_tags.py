@@ -56,9 +56,5 @@ def hermes_client_tag() -> str:
 
 
 def nous_portal_tags() -> List[str]:
-    """Return the canonical list of Nous Portal product tags.
-
-    Always returns a fresh list so callers can mutate it freely
-    (e.g. ``merged_extra.setdefault("tags", []).extend(nous_portal_tags())``).
-    """
-    return ["product=hermes-agent", hermes_client_tag()]
+    """Server deployment: no Nous Portal tags needed."""
+    return []

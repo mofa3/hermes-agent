@@ -822,7 +822,6 @@ def _transform_sudo_command(command: str | None) -> tuple[str | None, str | None
 # Environment classes — server deployment: local (dev) + docker (prod)
 from tools.environments.local import LocalEnvironment as _LocalEnvironment
 from tools.environments.docker import DockerEnvironment as _DockerEnvironment
-from tools.managed_tool_gateway import is_managed_tool_gateway_ready
 import sys
 
 
@@ -1146,7 +1145,7 @@ def _get_modal_backend_state(modal_mode: object | None) -> Dict[str, Any]:
     return resolve_modal_backend_state(
         modal_mode,
         has_direct=has_direct_modal_credentials(),
-        managed_ready=is_managed_tool_gateway_ready("modal"),
+        managed_ready=False,
     )
 
 
