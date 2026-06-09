@@ -1,5 +1,0 @@
--- 控制台启动
-uv run hermes dashboard
-
-# 先停掉旧的 dashboard 进程
-uv run hermes dashboard --stop

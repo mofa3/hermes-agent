@@ -121,6 +121,10 @@ class Platform(Enum):
     FEISHU = "feishu"
     WECOM = "wecom"
     WECOM_CALLBACK = "wecom_callback"
+    WEIXIN = "weixin"
+    BLUEBUBBLES = "bluebubbles"
+    QQBOT = "qqbot"
+    YUANBAO = "yuanbao"
     @classmethod
     def _missing_(cls, value):
         """Accept unknown platform names only for known plugin adapters.
