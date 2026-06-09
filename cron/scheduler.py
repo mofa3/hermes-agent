@@ -1686,7 +1686,8 @@ def _run_job_impl(job: dict) -> tuple[bool, str, str, Optional[str]]:
             resolve_runtime_provider,
             format_runtime_provider_error,
         )
-        from hermes_cli.auth import AuthError
+        class AuthError(RuntimeError):
+            """Minimal inline replacement for deleted hermes_cli.auth.AuthError."""
         try:
             # Do not inject HERMES_INFERENCE_PROVIDER here. resolve_runtime_provider()
             # already prefers persisted config over stale shell/env overrides when

@@ -1179,7 +1179,12 @@ def _resolve_runtime_agent_kwargs() -> dict:
         format_runtime_provider_error,
         _get_model_config,
     )
-    from hermes_cli.auth import AuthError, is_rate_limited_auth_error
+    class AuthError(RuntimeError):
+        """Minimal inline replacement for deleted hermes_cli.auth.AuthError."""
+
+    def _is_rate_limited_auth_error(exc: Exception) -> bool:
+        msg = str(exc).lower()
+        return "429" in msg or "rate" in msg or "quota" in msg
 
     try:
         runtime = resolve_runtime_provider()
@@ -1188,7 +1193,7 @@ def _resolve_runtime_agent_kwargs() -> dict:
         # re-auth cannot help) from a genuine auth failure (expired/revoked
         # token). Both fall through to the fallback chain, but the log message
         # must not mislabel a quota exhaustion as an auth failure (#32790).
-        if is_rate_limited_auth_error(auth_exc):
+        if _is_rate_limited_auth_error(auth_exc):
             logger.warning("Primary provider rate-limited (429): %s — trying fallback", auth_exc)
         else:
             logger.warning("Primary provider auth failed: %s — trying fallback", auth_exc)

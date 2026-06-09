@@ -797,18 +797,8 @@ def fetch_nous_recommended_models(
 
 def _resolve_nous_portal_url() -> str:
     """Best-effort lookup of the Portal base URL the user is authed against."""
-    try:
-        from hermes_cli.auth import (
-            DEFAULT_NOUS_PORTAL_URL,
-            get_provider_auth_state,
-        )
-        state = get_provider_auth_state("nous") or {}
-        portal = str(state.get("portal_base_url") or "").strip()
-        if portal:
-            return portal.rstrip("/")
-        return str(DEFAULT_NOUS_PORTAL_URL).rstrip("/")
-    except Exception:
-        return "https://portal.nousresearch.com"
+    # auth module removed — return hardcoded default
+    return "https://portal.nousresearch.com"
 
 
 def _extract_model_name(entry: Any) -> Optional[str]:
@@ -1408,13 +1398,7 @@ def _resolve_nous_pricing_credentials() -> tuple[str, str]:
     returning empty pricing because of an auth blip makes the picker
     look broken ("No free models currently available").
     """
-    try:
-        from hermes_cli.auth import resolve_nous_runtime_credentials
-        creds = resolve_nous_runtime_credentials()
-        if creds:
-            return (creds.get("api_key", ""), creds.get("base_url", ""))
-    except Exception:
-        pass
+    # auth module removed — return default base URL with empty key
     return ("", _DEFAULT_NOUS_INFERENCE_BASE)
 
 
@@ -1535,15 +1519,26 @@ def list_available_providers() -> list[dict[str, str]]:
         # Check if this provider has credentials available
         has_creds = False
         try:
-            from hermes_cli.auth import get_auth_status, has_usable_secret
             if pid == "custom":
                 custom_base_url = _get_custom_base_url() or ""
                 has_creds = bool(custom_base_url.strip())
             elif pid == "openrouter":
-                has_creds = has_usable_secret(os.getenv("OPENROUTER_API_KEY", ""))
+                has_creds = bool(os.environ.get("OPENROUTER_API_KEY", "").strip())
+            elif pid in ("openai", "openai-api"):
+                has_creds = bool(os.environ.get("OPENAI_API_KEY", "").strip())
             else:
-                status = get_auth_status(pid)
-                has_creds = bool(status.get("logged_in") or status.get("configured"))
+                # For all other providers, check generic env vars
+                api_key_vars = {
+                    "anthropic": "ANTHROPIC_API_KEY",
+                    "gemini": "GEMINI_API_KEY",
+                    "xai": "XAI_API_KEY",
+                    "copilot": "COPILOT_API_KEY",
+                    "stepfun": "STEPFUN_API_KEY",
+                    "gmi": "GMI_API_KEY",
+                    "bedrock": "AWS_ACCESS_KEY_ID",
+                }
+                env_key = api_key_vars.get(pid, f"{pid.upper()}_API_KEY")
+                has_creds = bool(os.environ.get(env_key, "").strip())
         except Exception:
             pass
         result.append({
@@ -1816,9 +1811,9 @@ def _find_openrouter_slug(model_name: str) -> Optional[str]:
 def normalize_provider(provider: Optional[str]) -> str:
     """Normalize provider aliases to Hermes' canonical provider ids.
 
-    Note: ``"auto"`` passes through unchanged — use
-    ``hermes_cli.auth.resolve_provider()`` to resolve it to a concrete
-    provider based on credentials and environment.
+    Note: ``"auto"`` passes through unchanged — use the provider
+    selection logic to resolve it to a concrete provider based on
+    credentials and environment.
     """
     normalized = (provider or "openrouter").strip().lower()
     return _PROVIDER_ALIASES.get(normalized, normalized)
@@ -1943,41 +1938,10 @@ def _resolve_copilot_catalog_api_key() -> str:
     only entries that actually exchange successfully are returned, so a
     later valid entry is reachable when an earlier one is unsupported.
     """
-    try:
-        from hermes_cli.auth import resolve_api_key_provider_credentials
-
-        creds = resolve_api_key_provider_credentials("copilot")
-        api_key = str(creds.get("api_key") or "").strip()
-        if api_key:
-            return api_key
-    except Exception:
-        pass
-
-    try:
-        from hermes_cli.auth import read_credential_pool
-        from hermes_cli.copilot_auth import (
-            exchange_copilot_token,
-            validate_copilot_token,
-        )
-
-        for entry in read_credential_pool("copilot"):
-            if not isinstance(entry, dict):
-                continue
-            raw = str(entry.get("access_token") or "").strip()
-            if not raw:
-                continue
-            valid, _ = validate_copilot_token(raw)
-            if not valid:
-                continue
-            try:
-                api_token, _expires_at = exchange_copilot_token(raw)
-            except Exception:
-                continue
-            if api_token:
-                return api_token
-    except Exception:
-        pass
-
+    # auth module removed — check COPILOT_API_KEY env var as fallback
+    api_key = os.environ.get("COPILOT_API_KEY", "").strip()
+    if api_key:
+        return api_key
     return ""
 
 
@@ -2070,14 +2034,8 @@ def provider_model_ids(provider: Optional[str], *, force_refresh: bool = False) 
         # ChatGPT lists for this account right now (new models appear without
         # a Hermes release). Falls back to the hardcoded catalog if no token
         # or the endpoint is unreachable.
+        # auth module removed — pass no access token so fallback logic handles it
         access_token = None
-        try:
-            from hermes_cli.auth import resolve_codex_runtime_credentials
-
-            creds = resolve_codex_runtime_credentials(refresh_if_expiring=True)
-            access_token = creds.get("api_key")
-        except Exception:
-            access_token = None
         return get_codex_model_ids(access_token=access_token)
     if normalized == "xai-oauth":
         return list(_PROVIDER_MODELS.get("xai-oauth", _PROVIDER_MODELS.get("xai", [])))
@@ -2091,16 +2049,8 @@ def provider_model_ids(provider: Optional[str], *, force_refresh: bool = False) 
         if normalized == "copilot-acp":
             return list(_PROVIDER_MODELS.get("copilot", []))
     if normalized == "nous":
-        # Try live Nous Portal /models endpoint
-        try:
-            from hermes_cli.auth import fetch_nous_models, resolve_nous_runtime_credentials
-            creds = resolve_nous_runtime_credentials()
-            if creds:
-                live = fetch_nous_models(api_key=creds.get("api_key", ""), inference_base_url=creds.get("base_url", ""))
-                if live:
-                    return live
-        except Exception:
-            pass
+        # auth module removed — skip live fetch, fall through to manifest
+        pass
         # Live failed (or no creds). Fall back to the docs-hosted manifest
         # — NOT the in-repo _PROVIDER_MODELS["nous"] snapshot — so newly
         # added Portal models still surface without a Hermes release.
@@ -2109,11 +2059,8 @@ def provider_model_ids(provider: Optional[str], *, force_refresh: bool = False) 
             return manifest_ids
     if normalized == "stepfun":
         try:
-            from hermes_cli.auth import resolve_api_key_provider_credentials
-
-            creds = resolve_api_key_provider_credentials("stepfun")
-            api_key = str(creds.get("api_key") or "").strip()
-            base_url = str(creds.get("base_url") or "").strip()
+            api_key = os.environ.get("STEPFUN_API_KEY", "").strip()
+            base_url = os.environ.get("STEPFUN_BASE_URL", "").strip()
             if api_key and base_url:
                 live = fetch_api_models(api_key, base_url)
                 if live:
@@ -2164,11 +2111,8 @@ def provider_model_ids(provider: Optional[str], *, force_refresh: bool = False) 
                 pass
     if normalized == "gmi":
         try:
-            from hermes_cli.auth import resolve_api_key_provider_credentials
-
-            creds = resolve_api_key_provider_credentials("gmi")
-            api_key = str(creds.get("api_key") or "").strip()
-            base_url = str(creds.get("base_url") or "").strip()
+            api_key = os.environ.get("GMI_API_KEY", "").strip()
+            base_url = os.environ.get("GMI_BASE_URL", "").strip()
             if api_key and base_url:
                 live = fetch_api_models(api_key, base_url)
                 if live:
@@ -2204,16 +2148,14 @@ def provider_model_ids(provider: Optional[str], *, force_refresh: bool = False) 
     # Replaces per-provider copy-paste blocks (stepfun, gmi, zai, etc.).
     try:
         from providers import get_provider_profile
-        from hermes_cli.auth import resolve_api_key_provider_credentials
 
         _p = get_provider_profile(normalized)
         if _p and _p.auth_type == "api_key" and _p.base_url:
-            try:
-                creds = resolve_api_key_provider_credentials(normalized)
-                api_key = str(creds.get("api_key") or "").strip()
-                base_url = str(creds.get("base_url") or "").strip()
-            except Exception:
-                api_key, base_url = "", _p.base_url
+            # auth module removed — read env vars directly
+            key_env = f"{normalized.upper()}_API_KEY"
+            base_env = f"{normalized.upper()}_BASE_URL"
+            api_key = os.environ.get(key_env, "").strip()
+            base_url = os.environ.get(base_env, "").strip()
             if not base_url:
                 base_url = _p.base_url
             if api_key:
@@ -2279,16 +2221,21 @@ def _credential_fingerprint(provider: str) -> str:
 
     parts: list[str] = []
 
-    # Env vars from PROVIDER_REGISTRY for this slug
+    # PROVIDER_REGISTRY from auth module removed — include common env vars
+    # for the provider slug so the cache key still captures credential changes
     try:
-        from hermes_cli.auth import PROVIDER_REGISTRY
-        pcfg = PROVIDER_REGISTRY.get(provider)
-        if pcfg is not None:
-            for ev in getattr(pcfg, "api_key_env_vars", ()) or ():
-                parts.append(f"{ev}={_os.environ.get(ev, '')}")
-            bev = getattr(pcfg, "base_url_env_var", "") or ""
-            if bev:
-                parts.append(f"{bev}={_os.environ.get(bev, '')}")
+        known_env = {
+            "openrouter": ("OPENROUTER_API_KEY",),
+            "openai": ("OPENAI_API_KEY", "OPENAI_BASE_URL"),
+            "anthropic": ("ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL"),
+            "gemini": ("GEMINI_API_KEY", "GEMINI_BASE_URL"),
+            "stepfun": ("STEPFUN_API_KEY", "STEPFUN_BASE_URL"),
+            "gmi": ("GMI_API_KEY", "GMI_BASE_URL"),
+            "copilot": ("COPILOT_API_KEY",),
+            "novita": ("NOVITA_API_KEY", "NOVITA_BASE_URL"),
+        }
+        for ev in known_env.get(provider, ()):
+            parts.append(f"{ev}={_os.environ.get(ev, '')}")
     except Exception:
         pass
 
@@ -2678,7 +2625,7 @@ def _lmstudio_fetch_raw_models(
     """Fetch the raw model list from LM Studio's ``/api/v1/models``.
 
     Returns the ``models`` list of dicts on success, ``None`` on network
-    errors or malformed responses.  Raises ``AuthError`` on HTTP 401/403.
+    errors or malformed responses.  Raises ``RuntimeError`` on HTTP 401/403.
     """
     server_root = _lmstudio_server_root(base_url)
     if not server_root:
@@ -2691,11 +2638,8 @@ def _lmstudio_fetch_raw_models(
             payload = json.loads(resp.read().decode())
     except urllib.error.HTTPError as exc:
         if exc.code in {401, 403}:
-            from hermes_cli.auth import AuthError
-            raise AuthError(
+            raise RuntimeError(
                 f"LM Studio rejected the request with HTTP {exc.code}.",
-                provider="lmstudio",
-                code="auth_rejected",
             ) from exc
         import logging
         logging.getLogger(__name__).debug(
@@ -3454,13 +3398,13 @@ def validate_requested_model(
         }
 
     if normalized == "lmstudio":
-        from hermes_cli.auth import AuthError
+        # auth module removed — use RuntimeError
         # Use probe_lmstudio_models so we can distinguish None (unreachable
         # / malformed response) from [] (reachable, but no chat-capable models
         # are loaded). fetch_lmstudio_models collapses both to [].
         try:
             models = probe_lmstudio_models(api_key=api_key, base_url=base_url)
-        except AuthError as exc:
+        except RuntimeError as exc:
             return {
                 "accepted": False, "persist": False, "recognized": False,
                 "message": (

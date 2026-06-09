@@ -1213,27 +1213,30 @@ def _validate_gateway_config(config: "GatewayConfig") -> None:
     # Ported from openclaw/openclaw#64586: users who copy .env.example
     # without changing placeholder values get a clear startup error instead
     # of a confusing "auth failed" from the platform API.
-    try:
-        from hermes_cli.auth import has_usable_secret
-    except ImportError:
-        has_usable_secret = None  # type: ignore[assignment]
+    def _has_usable_secret(token: str, min_length: int = 4) -> bool:
+        """Minimal inline replacement for deleted hermes_cli.auth.has_usable_secret."""
+        t = token.strip()
+        if len(t) < min_length:
+            return False
+        if t.lower() in ("your_token_here", "changeme", "placeholder", "xxx"):
+            return False
+        return True
 
-    if has_usable_secret is not None:
-        for platform, pconfig in config.platforms.items():
-            if not pconfig.enabled:
-                continue
-            env_name = _token_env_names.get(platform)
-            if not env_name:
-                continue
-            token = pconfig.token
-            if token and token.strip() and not has_usable_secret(token, min_length=4):
-                logger.error(
-                    "%s is enabled but %s is set to a placeholder value ('%s'). "
-                    "Set a real bot token before starting the gateway. "
-                    "The adapter will NOT be started.",
-                    platform.value, env_name, token.strip()[:6] + "...",
-                )
-                pconfig.enabled = False
+    for platform, pconfig in config.platforms.items():
+        if not pconfig.enabled:
+            continue
+        env_name = _token_env_names.get(platform)
+        if not env_name:
+            continue
+        token = pconfig.token
+        if token and token.strip() and not _has_usable_secret(token, min_length=4):
+            logger.error(
+                "%s is enabled but %s is set to a placeholder value ('%s'). "
+                "Set a real bot token before starting the gateway. "
+                "The adapter will NOT be started.",
+                platform.value, env_name, token.strip()[:6] + "...",
+            )
+            pconfig.enabled = False
 
 
 def _apply_env_overrides(config: GatewayConfig) -> None:

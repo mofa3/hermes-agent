@@ -4750,7 +4750,8 @@ class HermesCLI:
 
         # Primary provider auth failed — try fallback providers before giving up.
         if runtime is None and _primary_exc is not None:
-            from hermes_cli.auth import AuthError
+            class AuthError(RuntimeError):
+                """Minimal inline replacement for deleted hermes_cli.auth.AuthError."""
             if isinstance(_primary_exc, AuthError):
                 _fb_chain = self._fallback_model if isinstance(self._fallback_model, list) else []
                 for _fb in _fb_chain:

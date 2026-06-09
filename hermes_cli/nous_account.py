@@ -127,10 +127,7 @@ class NousPortalAccountInfo:
 
 def nous_portal_billing_url(account_info: Optional[NousPortalAccountInfo] = None) -> str:
     """Return the billing URL for a normalized Nous account snapshot."""
-    try:
-        from hermes_cli.auth import DEFAULT_NOUS_PORTAL_URL
-    except Exception:
-        DEFAULT_NOUS_PORTAL_URL = "https://portal.nousresearch.com"
+    DEFAULT_NOUS_PORTAL_URL = "https://portal.nousresearch.com"
 
     base = None
     if account_info is not None:
@@ -306,48 +303,8 @@ def get_nous_portal_account_info(
     ``/api/oauth/account`` and bypasses the short-lived cache. JWT claims are
     decoded locally for UX gating only; server APIs remain authoritative.
     """
-    try:
-        from hermes_cli.auth import get_provider_auth_state
-
-        state = get_provider_auth_state("nous") or {}
-    except Exception as exc:
-        return _error_info(error=exc, logged_in=False)
-
-    access_token = state.get("access_token")
-    portal_base_url = _portal_base_url(state)
-    if not isinstance(access_token, str) or not access_token.strip():
-        pool_oauth_info = _info_from_oauth_pool(
-            force_fresh=force_fresh,
-            min_jwt_ttl_seconds=min_jwt_ttl_seconds,
-            portal_base_url=portal_base_url,
-        )
-        if pool_oauth_info is not None:
-            return pool_oauth_info
-        pool_info = _info_from_inference_key_pool(portal_base_url)
-        if pool_info is not None:
-            return pool_info
-        return NousPortalAccountInfo(
-            logged_in=False,
-            source="none",
-            fresh=False,
-            portal_base_url=portal_base_url,
-        )
-
-    if not force_fresh:
-        jwt_info = _info_from_valid_jwt(
-            access_token,
-            state=state,
-            portal_base_url=portal_base_url,
-            min_jwt_ttl_seconds=min_jwt_ttl_seconds,
-        )
-        if jwt_info is not None:
-            return jwt_info
-
-    return _fresh_account_info(
-        state=state,
-        force_fresh=force_fresh,
-        portal_base_url=portal_base_url,
-    )
+    # auth.py removed — no OAuth state available
+    return _error_info(error="auth module removed", logged_in=False)
 
 
 def _fresh_account_info(
@@ -356,51 +313,8 @@ def _fresh_account_info(
     force_fresh: bool,
     portal_base_url: Optional[str],
 ) -> NousPortalAccountInfo:
-    global _account_info_cache
-
-    try:
-        from hermes_cli.auth import get_provider_auth_state, resolve_nous_access_token
-
-        access_token = resolve_nous_access_token()
-        refreshed_state = get_provider_auth_state("nous") or state
-        portal_base_url = _portal_base_url(refreshed_state) or portal_base_url
-        cache_key = _cache_key(access_token, portal_base_url)
-
-        with _ACCOUNT_INFO_CACHE_LOCK:
-            if not force_fresh and _account_info_cache is not None:
-                cached_key, cached_at, cached_info = _account_info_cache
-                if cached_key == cache_key and (time.monotonic() - cached_at) < _ACCOUNT_INFO_CACHE_TTL:
-                    return cached_info
-
-        payload = _fetch_nous_account_info(access_token, portal_base_url)
-        if not payload:
-            return _error_info(
-                error="empty_account_response",
-                logged_in=True,
-                portal_base_url=portal_base_url,
-            )
-        if isinstance(payload.get("error"), str):
-            return _error_info(
-                error=payload.get("error") or "account_response_error",
-                logged_in=True,
-                portal_base_url=portal_base_url,
-                raw_account=payload,
-            )
-
-        info = _info_from_account_payload(
-            payload,
-            state=refreshed_state,
-            portal_base_url=portal_base_url,
-        )
-        with _ACCOUNT_INFO_CACHE_LOCK:
-            _account_info_cache = (cache_key, time.monotonic(), info)
-        return info
-    except Exception as exc:
-        return _error_info(
-            error=exc,
-            logged_in=bool(state.get("access_token")),
-            portal_base_url=portal_base_url,
-        )
+    # auth.py removed — no OAuth state available
+    return _error_info(error="auth module removed", logged_in=False)
 
 
 def _info_from_inference_key_pool(
@@ -558,47 +472,8 @@ def _info_from_valid_jwt(
     portal_base_url: Optional[str],
     min_jwt_ttl_seconds: int,
 ) -> Optional[NousPortalAccountInfo]:
-    try:
-        from hermes_cli.auth import _decode_jwt_claims
-    except Exception:
-        return None
-
-    claims = _decode_jwt_claims(token)
-    if not claims:
-        return None
-
-    exp = _coerce_float(claims.get("exp"))
-    if exp is None or exp <= time.time() + max(0, int(min_jwt_ttl_seconds)):
-        return None
-
-    paid_access = _coerce_bool(claims.get("paid_access"))
-    subscription_tier = _coerce_int(claims.get("subscription_tier"))
-    access_info = NousPaidServiceAccessInfo(
-        allowed=paid_access,
-        paid_access=paid_access,
-        organisation_id=_coerce_str(claims.get("org_id")),
-        subscription_tier=subscription_tier,
-    )
-
-    return NousPortalAccountInfo(
-        logged_in=True,
-        source="jwt",
-        fresh=False,
-        user_id=_coerce_str(claims.get("sub")),
-        org_id=_coerce_str(claims.get("org_id")),
-        client_id=_coerce_str(claims.get("client_id") or state.get("client_id")),
-        product_id=_coerce_str(claims.get("product_id")),
-        nous_client=_coerce_str(claims.get("nous_client")),
-        portal_base_url=portal_base_url,
-        inference_base_url=_coerce_str(state.get("inference_base_url")),
-        inference_credential_present=True,
-        credential_source=_coerce_str(state.get("credential_source")) or "auth_store",
-        expires_at=datetime.fromtimestamp(exp, tz=timezone.utc),
-        paid_service_access=paid_access,
-        paid_service_access_info=access_info,
-        tool_access=_tool_access_from_value(claims.get("tool_access")),
-        raw_claims=dict(claims),
-    )
+    # auth.py removed — JWT decode unavailable
+    return None
 
 
 def _info_from_account_payload(
