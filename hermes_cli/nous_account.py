@@ -422,14 +422,7 @@ def _info_from_oauth_pool(
 
 
 def _select_nous_pool_entry() -> Optional[Any]:
-    # Server deployment: no credential pool. Resolve from config/env instead.
-    try:
-        from hermes_cli.auth import resolve_nous_runtime_credentials
-        creds = resolve_nous_runtime_credentials(timeout_seconds=15)
-        if creds.get("api_key"):
-            return None  # Has credentials but no pool entry interface
-    except Exception:
-        pass
+    # auth module removed — no credential pool available
     return None
 
 

@@ -1037,22 +1037,6 @@ def _run_nous_portal_login_only(*, capability: str) -> bool:
     Returns ``True`` on a successful login, ``False`` if the user declined or
     the flow failed.
     """
-    try:
-        from hermes_cli.auth import (
-            _auth_store_lock,
-            _load_auth_store,
-            _nous_device_code_login,
-            _read_shared_nous_state,
-            _save_auth_store,
-            _save_provider_state,
-            _sync_nous_pool_from_auth_store,
-            _try_import_shared_nous_state,
-            _write_shared_nous_state,
-        )
-    except Exception as exc:  # pragma: no cover - defensive
-        print(f"  Could not start Nous Portal login: {exc}")
-        return False
-
     print()
     print(f"  {capability} requires a Nous Portal login.")
     try:
@@ -1064,49 +1048,6 @@ def _run_nous_portal_login_only(*, capability: str) -> bool:
         print("  Skipped Nous Portal login.")
         return False
 
-    try:
-        # Snapshot the active_provider so a tool-config login never silently
-        # switches the user's inference provider to Nous.
-        with _auth_store_lock():
-            prior_active_provider = _load_auth_store().get("active_provider")
-
-        auth_state = None
-        shared = _read_shared_nous_state()
-        if shared:
-            try:
-                do_import = input(
-                    "  Found existing Nous OAuth credentials. Import them? [Y/n]: "
-                ).strip().lower()
-            except (EOFError, KeyboardInterrupt):
-                do_import = "y"
-            if do_import in {"", "y", "yes"}:
-                auth_state = _try_import_shared_nous_state(timeout_seconds=15.0)
-
-        if auth_state is None:
-            auth_state = _nous_device_code_login()
-
-        with _auth_store_lock():
-            auth_store = _load_auth_store()
-            _save_provider_state(auth_store, "nous", auth_state)
-            # Preserve the user's existing inference provider — this login is
-            # for tool entitlement only, not a provider switch.
-            if prior_active_provider:
-                auth_store["active_provider"] = prior_active_provider
-            else:
-                auth_store.pop("active_provider", None)
-            _save_auth_store(auth_store)
-
-        _write_shared_nous_state(auth_state)
-        _sync_nous_pool_from_auth_store()
-        print("  Nous Portal login successful.")
-        return True
-    except KeyboardInterrupt:
-        print("\n  Login cancelled.")
-        return False
-    except SystemExit:
-        # _nous_device_code_login raises SystemExit on subscription_required;
-        # it already printed billing guidance.
-        return False
-    except Exception as exc:
-        print(f"  Nous Portal login failed: {exc}")
-        return False
+    print("  Nous Portal login is not available (auth module removed).")
+    print("  Run `hermes model` to configure your provider.")
+    return False
