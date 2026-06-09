@@ -4085,38 +4085,7 @@ def _save_anthropic_oauth_creds(access_token: str, refresh_token: str, expires_a
         except OSError:
             pass
     # Best-effort credential-pool insert. Failure here doesn't invalidate
-    # the file write — pool registration only matters for the rotation
-    # strategy, not for runtime credential resolution.
-    try:
-        from agent.credential_pool import (
-            PooledCredential,
-            load_pool,
-            AUTH_TYPE_OAUTH,
-            SOURCE_MANUAL,
-        )
-        import uuid
-        pool = load_pool("anthropic")
-        # Avoid duplicate entries: delete any prior dashboard-issued OAuth entry
-        existing = [e for e in pool.entries() if getattr(e, "source", "").startswith(f"{SOURCE_MANUAL}:dashboard_pkce")]
-        for e in existing:
-            try:
-                pool.remove_entry(getattr(e, "id", ""))
-            except Exception:
-                pass
-        entry = PooledCredential(
-            provider="anthropic",
-            id=uuid.uuid4().hex[:6],
-            label="dashboard PKCE",
-            auth_type=AUTH_TYPE_OAUTH,
-            priority=0,
-            source=f"{SOURCE_MANUAL}:dashboard_pkce",
-            access_token=access_token,
-            refresh_token=refresh_token,
-            expires_at_ms=expires_at_ms,
-        )
-        pool.add_entry(entry)
-    except Exception as e:
-        _log.warning("anthropic pool add (dashboard) failed: %s", e)
+    # Server deployment: no credential pool. OAuth tokens stored via auth.py.
 
 
 def _start_anthropic_pkce() -> Dict[str, Any]:
@@ -4557,46 +4526,7 @@ def _xai_loopback_worker(session_id: str) -> None:
 def _add_xai_oauth_pool_entry(
     access_token: str, refresh_token: str, base_url: str, last_refresh: str
 ) -> None:
-    """Mirror `hermes auth add xai-oauth`'s credential-pool insert.
-
-    Best-effort: the auth-store write in _save_xai_oauth_tokens is the source
-    of truth for runtime resolution; the pool entry only matters for the
-    rotation strategy.
-    """
-    try:
-        import uuid
-
-        from agent.credential_pool import (
-            PooledCredential,
-            load_pool,
-            AUTH_TYPE_OAUTH,
-            SOURCE_MANUAL,
-        )
-        pool = load_pool("xai-oauth")
-        existing = [
-            e for e in pool.entries()
-            if getattr(e, "source", "").startswith(f"{SOURCE_MANUAL}:dashboard_xai_pkce")
-        ]
-        for e in existing:
-            try:
-                pool.remove_entry(getattr(e, "id", ""))
-            except Exception:
-                pass
-        entry = PooledCredential(
-            provider="xai-oauth",
-            id=uuid.uuid4().hex[:6],
-            label="dashboard PKCE",
-            auth_type=AUTH_TYPE_OAUTH,
-            priority=0,
-            source=f"{SOURCE_MANUAL}:dashboard_xai_pkce",
-            access_token=access_token,
-            refresh_token=refresh_token,
-            base_url=base_url,
-            last_refresh=last_refresh,
-        )
-        pool.add_entry(entry)
-    except Exception as e:
-        _log.warning("xai-oauth pool add (dashboard) failed: %s", e)
+    """Server deployment: no credential pool. OAuth tokens stored via auth.py."""
 
 
 def _nous_poller(session_id: str) -> None:
@@ -6151,118 +6081,24 @@ async def stop_gateway():
 
 
 # ---------------------------------------------------------------------------
-# Credential pool endpoints — list / add / remove rotation keys.
-#
-# The credential pool (auth.json -> credential_pool.<provider>[]) holds the
-# rotating API keys the agent round-robins through.  Secrets are redacted on
-# read; only the agent ever sees the raw values at session start.
+# Credential pool has been removed in server deployment.
+# These endpoints return empty stubs for API compatibility.
 # ---------------------------------------------------------------------------
-
-
-class CredentialPoolAdd(BaseModel):
-    provider: str
-    # api_key for API-key providers; OAuth pooling stays CLI-only (it needs
-    # an interactive browser flow that doesn't belong in a single POST).
-    api_key: str
-    label: Optional[str] = None
-
-
-def _pool_entry_summary(entry: Any, index: int) -> Dict[str, Any]:
-    """Redacted, display-safe view of one PooledCredential.
-
-    ``index`` is 1-based to match CredentialPool.remove_index().
-    """
-    token = getattr(entry, "access_token", "") or ""
-    return {
-        "index": index,
-        "id": getattr(entry, "id", None),
-        "label": getattr(entry, "label", None),
-        "auth_type": getattr(entry, "auth_type", None),
-        "source": getattr(entry, "source", None),
-        "priority": getattr(entry, "priority", 0),
-        "last_status": getattr(entry, "last_status", None),
-        "request_count": getattr(entry, "request_count", 0),
-        "token_preview": redact_key(token) if token else "",
-        "has_refresh": bool(getattr(entry, "refresh_token", None)),
-    }
 
 
 @app.get("/api/credentials/pool")
 async def list_credential_pool():
-    from agent.credential_pool import load_pool
-    from hermes_cli.auth import read_credential_pool
-
-    providers = []
-    # read_credential_pool(None) lists every provider that has pooled entries;
-    # load_pool() then gives us the rich PooledCredential objects per provider.
-    raw_pool = read_credential_pool()
-    for provider_id in sorted(raw_pool.keys()):
-        try:
-            pool = load_pool(provider_id)
-        except Exception:
-            _log.exception("load_pool(%s) failed", provider_id)
-            continue
-        entries = pool.entries()
-        if not entries:
-            continue
-        providers.append({
-            "provider": provider_id,
-            "entries": [
-                _pool_entry_summary(e, i) for i, e in enumerate(entries, start=1)
-            ],
-        })
-    return {"providers": providers}
+    return {"providers": []}
 
 
 @app.post("/api/credentials/pool")
-async def add_credential_pool_entry(body: CredentialPoolAdd):
-    import uuid as _uuid
-    from agent.credential_pool import (
-        load_pool,
-        PooledCredential,
-        AUTH_TYPE_API_KEY,
-        SOURCE_MANUAL,
-    )
-
-    provider = (body.provider or "").strip().lower()
-    api_key = (body.api_key or "").strip()
-    if not provider or not api_key:
-        raise HTTPException(status_code=400, detail="provider and api_key are required")
-
-    try:
-        pool = load_pool(provider)
-        label = (body.label or "").strip() or f"key #{len(pool.entries()) + 1}"
-        entry = PooledCredential(
-            provider=provider,
-            id=_uuid.uuid4().hex[:6],
-            label=label,
-            auth_type=AUTH_TYPE_API_KEY,
-            priority=0,
-            source=SOURCE_MANUAL,
-            access_token=api_key,
-        )
-        pool.add_entry(entry)
-    except Exception as exc:
-        _log.exception("POST /api/credentials/pool failed")
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return {"ok": True, "provider": provider, "count": len(pool.entries())}
+async def add_credential_pool_entry():
+    raise HTTPException(status_code=410, detail="Credential pool is not available in server deployment")
 
 
 @app.delete("/api/credentials/pool/{provider}/{index}")
 async def remove_credential_pool_entry(provider: str, index: int):
-    """Remove a pool entry.  ``index`` is 1-based (matches the list response)."""
-    from agent.credential_pool import load_pool
-
-    provider = (provider or "").strip().lower()
-    try:
-        pool = load_pool(provider)
-        removed = pool.remove_index(index)
-    except Exception as exc:
-        _log.exception("DELETE /api/credentials/pool failed")
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    if removed is None:
-        raise HTTPException(status_code=404, detail="No pool entry at that index")
-    return {"ok": True, "provider": provider, "count": len(pool.entries())}
+    raise HTTPException(status_code=410, detail="Credential pool is not available in server deployment")
 
 
 # ---------------------------------------------------------------------------
@@ -7087,35 +6923,6 @@ async def describe_profile_auto_endpoint(name: str, body: ProfileDescribeAuto):
 # Skills & Tools endpoints
 # ---------------------------------------------------------------------------
 
-
-class SkillToggle(BaseModel):
-    name: str
-    enabled: bool
-
-
-@app.get("/api/skills")
-async def get_skills():
-    from tools.skills_tool import _find_all_skills
-    from hermes_cli.skills_config import get_disabled_skills
-    config = load_config()
-    disabled = get_disabled_skills(config)
-    skills = _find_all_skills(skip_disabled=True)
-    for s in skills:
-        s["enabled"] = s["name"] not in disabled
-    return skills
-
-
-@app.put("/api/skills/toggle")
-async def toggle_skill(body: SkillToggle):
-    from hermes_cli.skills_config import get_disabled_skills, save_disabled_skills
-    config = load_config()
-    disabled = get_disabled_skills(config)
-    if body.enabled:
-        disabled.discard(body.name)
-    else:
-        disabled.add(body.name)
-    save_disabled_skills(config, disabled)
-    return {"ok": True, "name": body.name, "enabled": body.enabled}
 
 
 @app.get("/api/tools/toolsets")
@@ -8271,6 +8078,16 @@ def mount_spa(application: FastAPI):
         ):
             return FileResponse(file_path)
         return _serve_index(prefix)
+
+    @application.api_route("/{full_path:path}", methods=["POST", "PUT", "DELETE", "PATCH"])
+    async def _non_get_not_found(full_path: str):
+        """Return 404 for non-GET requests to unmatched paths."""
+        if full_path == "api" or full_path.startswith("api/"):
+            return JSONResponse(
+                {"detail": f"No such API endpoint: /{full_path}"},
+                status_code=404,
+            )
+        return JSONResponse({"detail": f"Not found: /{full_path}"}, status_code=404)
 
 
 # ---------------------------------------------------------------------------

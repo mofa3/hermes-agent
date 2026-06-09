@@ -99,7 +99,6 @@ class _OpenAIProxy:
 
 OpenAI = _OpenAIProxy()  # module-level name, resolves lazily on call/isinstance
 
-from agent.credential_pool import load_pool
 from hermes_cli.config import get_hermes_home
 from hermes_constants import OPENROUTER_BASE_URL
 from utils import base_url_host_matches, base_url_hostname, normalize_proxy_env_vars
@@ -497,43 +496,104 @@ def _to_openai_base_url(base_url: str) -> str:
     return url
 
 
+class _ServerCredential:
+    """Minimal credential container — replaces PooledCredential for server deployments.
+    Reads api_key and base_url directly from config/env, no credential pool needed."""
+    __slots__ = ("access_token", "base_url", "inference_base_url")
+
+    def __init__(self, access_token: str, base_url: str):
+        self.access_token = access_token
+        self.base_url = base_url
+        self.inference_base_url = base_url
+
+    @property
+    def runtime_api_key(self) -> str:
+        return self.access_token
+
+    @property
+    def runtime_base_url(self) -> str:
+        return self.inference_base_url or self.base_url
+
+
+def _resolve_server_credential(provider: str) -> Tuple[bool, Optional[_ServerCredential]]:
+    """Resolve credentials for a provider from config/env — no credential pool.
+
+    Returns (has_credential, _ServerCredential | None).
+    """
+    try:
+        from hermes_cli.auth import (
+            PROVIDER_REGISTRY,
+            resolve_nous_runtime_credentials,
+            resolve_codex_runtime_credentials,
+            resolve_xai_oauth_runtime_credentials,
+            resolve_qwen_runtime_credentials,
+        )
+        from hermes_cli.config import get_env_value, load_config
+    except ImportError:
+        return False, None
+
+    api_key = ""
+    base_url = ""
+
+    # Check provider registry for env var resolution
+    pconfig = PROVIDER_REGISTRY.get(provider)
+    if pconfig and pconfig.auth_type == "api_key":
+        for env_var in pconfig.api_key_env_vars:
+            api_key = (get_env_value(env_var) or os.environ.get(env_var, "")).strip()
+            if api_key:
+                break
+        base_url = pconfig.inference_base_url or ""
+    elif provider in ("openrouter",):
+        api_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+        if not api_key:
+            api_key = os.environ.get("OPENAI_API_KEY", "").strip()
+        base_url = os.environ.get("OPENROUTER_BASE_URL", "").strip() or "https://openrouter.ai/api/v1"
+    elif provider == "anthropic":
+        api_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+        if not api_key:
+            api_key = os.environ.get("ANTHROPIC_TOKEN", "").strip()
+        base_url = "https://api.anthropic.com"
+    elif provider == "openai-codex":
+        try:
+            creds = resolve_codex_runtime_credentials()
+            api_key = creds.get("api_key", "")
+            base_url = creds.get("base_url", "")
+        except Exception:
+            pass
+    elif provider == "xai-oauth":
+        try:
+            creds = resolve_xai_oauth_runtime_credentials()
+            api_key = creds.get("api_key", "")
+            base_url = creds.get("base_url", "")
+        except Exception:
+            pass
+    elif provider == "nous":
+        try:
+            creds = resolve_nous_runtime_credentials(timeout_seconds=15)
+            api_key = creds.get("api_key", "")
+            base_url = creds.get("base_url", "")
+        except Exception:
+            pass
+
+    if not api_key:
+        return False, None
+
+    return True, _ServerCredential(access_token=api_key, base_url=base_url)
+
+
 def _select_pool_entry(provider: str) -> Tuple[bool, Optional[Any]]:
-    """Return (pool_exists_for_provider, selected_entry)."""
+    """Return (has_credential, credential_entry). Uses simple config/env resolution."""
     try:
-        pool = load_pool(provider)
+        return _resolve_server_credential(provider)
     except Exception as exc:
-        logger.debug("Auxiliary client: could not load pool for %s: %s", provider, exc)
+        logger.debug("Auxiliary client: could not resolve credential for %s: %s", provider, exc)
         return False, None
-    if not pool or not pool.has_credentials():
-        return False, None
-    try:
-        return True, pool.select()
-    except Exception as exc:
-        logger.debug("Auxiliary client: could not select pool entry for %s: %s", provider, exc)
-        return True, None
 
 
 def _peek_pool_entry(provider: str) -> Optional[Any]:
-    """Best-effort current/next pool entry without mutating selection order."""
-    try:
-        pool = load_pool(provider)
-    except Exception as exc:
-        logger.debug("Auxiliary client: could not load pool for %s (peek): %s", provider, exc)
-        return None
-    if not pool or not pool.has_credentials():
-        return None
-    try:
-        current_fn = getattr(pool, "current", None)
-        if callable(current_fn):
-            current = current_fn()
-            if current is not None:
-                return current
-        peek_fn = getattr(pool, "peek", None)
-        if callable(peek_fn):
-            return peek_fn()
-    except Exception as exc:
-        logger.debug("Auxiliary client: could not peek pool entry for %s: %s", provider, exc)
-    return None
+    """Best-effort credential peek without mutation."""
+    has_cred, entry = _select_pool_entry(provider)
+    return entry if has_cred else None
 
 
 def _pool_runtime_api_key(entry: Any) -> str:
@@ -1308,10 +1368,8 @@ def _resolve_xai_oauth_for_aux() -> Optional[Tuple[str, str]]:
             _xai_validate_inference_base_url,
         )
 
-        pool = load_pool("xai-oauth")
-        if pool and pool.has_credentials():
-            entry = pool.select()
-            if entry is not None:
+        pool_present, entry = _select_pool_entry("xai-oauth")
+        if pool_present and entry is not None:
                 api_key = str(
                     getattr(entry, "runtime_api_key", None)
                     or getattr(entry, "access_token", "")
@@ -2633,51 +2691,7 @@ def _recoverable_pool_provider(
 
 
 def _recover_provider_pool(provider: str, exc: Exception, *, failed_api_key: str = "") -> bool:
-    """Try same-provider credential-pool recovery for auxiliary calls.
-
-    ``failed_api_key`` is the API key that was actually used for the failing
-    request.  Passing it lets mark_exhausted_and_rotate identify the correct
-    pool entry even when another process has already rotated the pool (which
-    would leave current() as None, causing the wrong entry to be marked).
-    """
-    normalized = _normalize_aux_provider(provider)
-    try:
-        pool = load_pool(normalized)
-    except Exception as load_exc:
-        logger.debug("Auxiliary client: could not load pool for %s recovery: %s", normalized, load_exc)
-        return False
-    if not pool or not pool.has_credentials():
-        return False
-
-    status_code = getattr(exc, "status_code", None)
-    error_context = _pool_error_context(exc)
-    hint = failed_api_key or None
-
-    if _is_auth_error(exc):
-        refreshed = pool.try_refresh_current()
-        if refreshed is not None:
-            _evict_cached_clients(normalized)
-            return True
-        next_entry = pool.mark_exhausted_and_rotate(
-            status_code=status_code if status_code is not None else 401,
-            error_context=error_context,
-            api_key_hint=hint,
-        )
-        if next_entry is not None:
-            _evict_cached_clients(normalized)
-            return True
-        return False
-
-    if _is_payment_error(exc) or _is_rate_limit_error(exc):
-        fallback_status = 402 if _is_payment_error(exc) else 429
-        next_entry = pool.mark_exhausted_and_rotate(
-            status_code=status_code if status_code is not None else fallback_status,
-            error_context=error_context,
-            api_key_hint=hint,
-        )
-        if next_entry is not None:
-            _evict_cached_clients(normalized)
-            return True
+    """Server deployment: no credential pool rotation available. Always returns False."""
     return False
 
 
@@ -2831,16 +2845,6 @@ def _refresh_provider_credentials(provider: str) -> bool:
             _evict_cached_clients(normalized)
             return True
         if normalized == "xai-oauth":
-            # Preference: pool-level refresh (uses refresh_token from pool entry),
-            # then fall back to singleton auth-store resolver.
-            pool = load_pool(normalized)
-            if pool and pool.has_credentials():
-                # Ensure a current entry is selected before trying to refresh.
-                pool.select()
-                refreshed = pool.try_refresh_current()
-                if refreshed is not None and str(getattr(refreshed, "runtime_api_key", "") or "").strip():
-                    _evict_cached_clients(normalized)
-                    return True
             from hermes_cli.auth import resolve_xai_oauth_runtime_credentials
 
             creds = resolve_xai_oauth_runtime_credentials(force_refresh=True)
@@ -4925,7 +4929,7 @@ def call_llm(
 
     Args:
         task: Auxiliary task name ("compression", "vision", "web_extract",
-              "session_search", "skills_hub", "mcp", "title_generation").
+              "session_search", "mcp", "title_generation").
               Reads provider:model from config/env. Ignored if provider is set.
         provider: Explicit provider override.
         model: Explicit model override.

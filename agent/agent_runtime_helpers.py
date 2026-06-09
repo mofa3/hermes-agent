@@ -10,7 +10,6 @@ Methods covered:
 * ``sanitize_tool_call_arguments`` — repair corrupted JSON in tool_calls
 * ``repair_message_sequence`` — enforce alternation invariants
 * ``strip_think_blocks`` — remove inline reasoning from stored content
-* ``recover_with_credential_pool`` — rotate pool entries on 429
 * ``try_recover_primary_transport`` — re-create OpenAI client after rate-limit
 * ``drop_thinking_only_and_merge_users`` — Anthropic-style cleanup
 * ``restore_primary_runtime`` — un-do fallback activation
@@ -35,7 +34,6 @@ from hermes_cli.timeouts import get_provider_request_timeout
 from agent.prompt_builder import format_steer_marker
 from agent.tool_dispatch_helpers import _trajectory_normalize_msg, make_tool_result_message
 from agent.trajectory import convert_scratchpad_to_think
-from agent.credential_pool import STATUS_EXHAUSTED
 from agent.error_classifier import FailoverReason
 from utils import base_url_host_matches, base_url_hostname, env_var_enabled, atomic_json_write
 
@@ -539,186 +537,6 @@ def strip_think_blocks(agent, content: str) -> str:
         flags=re.IGNORECASE,
     )
     return content
-
-
-
-def recover_with_credential_pool(
-    agent,
-    *,
-    status_code: Optional[int],
-    has_retried_429: bool,
-    classified_reason: Optional[FailoverReason] = None,
-    error_context: Optional[Dict[str, Any]] = None,
-) -> tuple[bool, bool]:
-    """Attempt credential recovery via pool rotation.
-
-    Returns (recovered, has_retried_429).
-    On rate limits: first occurrence retries same credential (sets flag True).
-                    second consecutive failure rotates to next credential.
-    On billing exhaustion: immediately rotates.
-    On auth failures: attempts token refresh before rotating.
-
-    `classified_reason` lets the recovery path honor the structured error
-    classifier instead of relying only on raw HTTP codes. This matters for
-    providers that surface billing/rate-limit/auth conditions under a
-    different status code, such as Anthropic returning HTTP 400 for
-    "out of extra usage".
-    """
-    pool = agent._credential_pool
-    if pool is None:
-        return False, has_retried_429
-
-    # Defensive guard: if a fallback provider is active and its provider name
-    # doesn't match the pool's provider, the pool belongs to the PRIMARY
-    # provider.  Mutating it based on fallback errors would corrupt the
-    # primary's credential state (see #33088) and, via _swap_credential,
-    # overwrite the agent's base_url back to the primary's endpoint — every
-    # subsequent request then goes to the wrong host and 404s (see #33163).
-    # The pool should only act when the agent is still on the same provider
-    # that seeded the pool.
-    current_provider = (getattr(agent, "provider", "") or "").strip().lower()
-    pool_provider = (getattr(pool, "provider", "") or "").strip().lower()
-    if current_provider and pool_provider and current_provider != pool_provider:
-        _ra().logger.warning(
-            "Credential pool provider mismatch: pool=%s, agent=%s — "
-            "skipping pool mutation to avoid cross-provider contamination",
-            pool_provider, current_provider,
-        )
-        return False, has_retried_429
-
-    effective_reason = classified_reason
-    if effective_reason is None:
-        if status_code == 402:
-            effective_reason = FailoverReason.billing
-        elif status_code == 429:
-            effective_reason = FailoverReason.rate_limit
-        elif status_code in {401, 403}:
-            effective_reason = FailoverReason.auth
-
-    if effective_reason == FailoverReason.billing:
-        rotate_status = status_code if status_code is not None else 402
-        next_entry = pool.mark_exhausted_and_rotate(status_code=rotate_status, error_context=error_context)
-        if next_entry is not None:
-            _ra().logger.info(
-                "Credential %s (billing) — rotated to pool entry %s",
-                rotate_status,
-                getattr(next_entry, "id", "?"),
-            )
-            agent._swap_credential(next_entry)
-            return True, False
-        return False, has_retried_429
-
-    if effective_reason == FailoverReason.rate_limit:
-        # If current credential is already marked exhausted, skip retry and
-        # rotate immediately. This prevents the "cancel-between-429s" trap
-        # where has_retried_429 (a local var) gets reset on each new prompt,
-        # causing the pool to retry the same exhausted credential forever.
-        current_entry = pool.current()
-        current_last_status = getattr(current_entry, "last_status", None) if current_entry else None
-        if current_last_status == STATUS_EXHAUSTED:
-            _ra().logger.info(
-                "Credential already exhausted (last_status=%s) — rotating immediately instead of retrying",
-                current_last_status,
-            )
-            rotate_status = status_code if status_code is not None else 429
-            next_entry = pool.mark_exhausted_and_rotate(status_code=rotate_status, error_context=error_context)
-            if next_entry is not None:
-                _ra().logger.info(
-                    "Credential %s (rate limit, pre-exhausted) — rotated to pool entry %s",
-                    rotate_status,
-                    getattr(next_entry, "id", "?"),
-                )
-                agent._swap_credential(next_entry)
-                return True, False
-            return False, True
-
-        usage_limit_reached = False
-        if error_context:
-            context_reason = str(error_context.get("reason") or "").lower()
-            context_message = str(error_context.get("message") or "").lower()
-            usage_limit_reached = (
-                "usage_limit_reached" in context_reason
-                or "gousagelimit" in context_reason
-                or "usage limit reached" in context_message
-                or "usage limit has been reached" in context_message
-            )
-        if not has_retried_429 and not usage_limit_reached:
-            return False, True
-        rotate_status = status_code if status_code is not None else 429
-        next_entry = pool.mark_exhausted_and_rotate(status_code=rotate_status, error_context=error_context)
-        if next_entry is not None:
-            _ra().logger.info(
-                "Credential %s (rate limit) — rotated to pool entry %s",
-                rotate_status,
-                getattr(next_entry, "id", "?"),
-            )
-            agent._swap_credential(next_entry)
-            return True, False
-        return False, True
-
-    if effective_reason == FailoverReason.auth:
-        # Subscription/entitlement 403s look like auth failures on the wire
-        # but refresh cannot fix them — the OAuth token is already valid,
-        # the account simply lacks the entitlement.  Without this guard,
-        # ``try_refresh_current()`` keeps minting fresh tokens against the
-        # same unsubscribed account and the main agent loop spins re-issuing
-        # the same 403 until the user Ctrl+C's.
-        #
-        # Defense-in-depth for #26847: xAI's backend has been seen to 403
-        # standard SuperGrok subscribers with bodies that don't match the
-        # existing entitlement keyword set in ``_is_entitlement_failure``.
-        # Any 403 against ``xai-oauth`` is treated as entitlement here so
-        # the refresh loop can't spin in those cases either.
-        #
-        # Exception (#29344): xAI's ``[WKE=unauthenticated:...]`` suffix and
-        # the ``OAuth2 access token could not be validated`` phrasing are
-        # xAI's authoritative "this is a stale token, not entitlement"
-        # signal.  When either fires we must NOT apply the catch-all
-        # override — refresh is the recoverable path for these bodies, and
-        # blanket-classifying them as entitlement was the bug that left
-        # long-running TUI sessions stuck on stale tokens until the user
-        # exited and reopened.
-        is_entitlement = agent._is_entitlement_failure(error_context, status_code)
-        if not is_entitlement and status_code == 403 and (agent.provider or "") == "xai-oauth":
-            _disambiguator_haystack = " ".join(
-                str(error_context.get(k) or "").lower()
-                for k in ("message", "reason", "code", "error")
-                if isinstance(error_context, dict)
-            )
-            _is_xai_auth_failure = (
-                "[wke=unauthenticated:" in _disambiguator_haystack
-                or "oauth2 access token could not be validated" in _disambiguator_haystack
-            )
-            if not _is_xai_auth_failure:
-                is_entitlement = True
-        if is_entitlement:
-            _ra().logger.info(
-                "Credential %s — entitlement-shaped 403 from %s; "
-                "skipping pool refresh (account lacks subscription, "
-                "not a transient auth failure).",
-                status_code if status_code is not None else "auth",
-                agent.provider or "provider",
-            )
-            return False, has_retried_429
-        refreshed = pool.try_refresh_current()
-        if refreshed is not None:
-            _ra().logger.info(f"Credential auth failure — refreshed pool entry {getattr(refreshed, 'id', '?')}")
-            agent._swap_credential(refreshed)
-            return True, has_retried_429
-        # Refresh failed — rotate to next credential instead of giving up.
-        # The failed entry is already marked exhausted by try_refresh_current().
-        rotate_status = status_code if status_code is not None else 401
-        next_entry = pool.mark_exhausted_and_rotate(status_code=rotate_status, error_context=error_context)
-        if next_entry is not None:
-            _ra().logger.info(
-                "Credential %s (auth refresh failed) — rotated to pool entry %s",
-                rotate_status,
-                getattr(next_entry, "id", "?"),
-            )
-            agent._swap_credential(next_entry)
-            return True, False
-
-    return False, has_retried_429
 
 
 
@@ -2388,7 +2206,6 @@ __all__ = [
     "sanitize_tool_call_arguments",
     "repair_message_sequence",
     "strip_think_blocks",
-    "recover_with_credential_pool",
     "try_recover_primary_transport",
     "drop_thinking_only_and_merge_users",
     "restore_primary_runtime",

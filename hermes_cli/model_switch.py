@@ -1458,18 +1458,12 @@ def list_authenticated_providers(
                     has_creds = True
             except Exception as exc:
                 logger.debug("Auth store check failed for %s: %s", pid, exc)
-        # Fallback: check the credential pool with full auto-seeding.
-        # This catches credentials that exist in external stores (e.g.
-        # Codex CLI ~/.codex/auth.json) which _seed_from_singletons()
-        # imports on demand but aren't in the raw auth.json yet.
-        if not has_creds:
-            try:
-                from agent.credential_pool import load_pool
-                pool = load_pool(hermes_slug)
-                if pool.has_credentials():
+        # Check env vars for credentials (server deployment — no credential pool)
+        if not has_creds and pconfig and pconfig.auth_type == "api_key":
+            for env_var in pconfig.api_key_env_vars:
+                if os.environ.get(env_var, "").strip():
                     has_creds = True
-            except Exception as exc:
-                logger.debug("Credential pool check failed for %s: %s", hermes_slug, exc)
+                    break
         # Fallback: check external credential files directly.
         # The credential pool gates anthropic behind
         # is_provider_explicitly_configured() to prevent auxiliary tasks
@@ -1600,14 +1594,13 @@ def list_authenticated_providers(
                     _cp_has_creds = True
             except Exception:
                 pass
-        if not _cp_has_creds:
-            try:
-                from agent.credential_pool import load_pool
-                _cp_pool = load_pool(_cp.slug)
-                if _cp_pool.has_credentials():
+        # Server deployment: no credential pool auto-discovery.
+        # Check env vars directly for API-key providers.
+        if not _cp_has_creds and _cp_config and getattr(_cp_config, "auth_type", "") == "api_key":
+            for env_var in getattr(_cp_config, "api_key_env_vars", []):
+                if os.environ.get(env_var, "").strip():
                     _cp_has_creds = True
-            except Exception:
-                pass
+                    break
 
         # Special case: aws_sdk auth (bedrock) — no API key env vars,
         # credentials come from the boto3 credential chain (env vars,

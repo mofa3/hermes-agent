@@ -422,22 +422,15 @@ def _info_from_oauth_pool(
 
 
 def _select_nous_pool_entry() -> Optional[Any]:
-    from agent.credential_pool import load_pool
-
-    pool = load_pool("nous")
-    if not pool or not pool.has_credentials():
-        return None
-    entries = list(pool.entries())
-    if not entries:
-        return None
-
-    def _entry_sort_key(entry: Any) -> tuple[float, float, int]:
-        agent_exp = _parse_iso_timestamp(getattr(entry, "agent_key_expires_at", None)) or 0.0
-        access_exp = _parse_iso_timestamp(getattr(entry, "expires_at", None)) or 0.0
-        priority = int(getattr(entry, "priority", 0) or 0)
-        return (agent_exp, access_exp, -priority)
-
-    return max(entries, key=_entry_sort_key)
+    # Server deployment: no credential pool. Resolve from config/env instead.
+    try:
+        from hermes_cli.auth import resolve_nous_runtime_credentials
+        creds = resolve_nous_runtime_credentials(timeout_seconds=15)
+        if creds.get("api_key"):
+            return None  # Has credentials but no pool entry interface
+    except Exception:
+        pass
+    return None
 
 
 def _pool_entry_is_portal_oauth(entry: Any) -> bool:

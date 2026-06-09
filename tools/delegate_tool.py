@@ -1182,11 +1182,9 @@ def _build_child_agent(
     child._subagent_goal = goal
     child._parent_turn_id = getattr(parent_agent, "_current_turn_id", "") or ""
 
-    # Share a credential pool with the child when possible so subagents can
-    # rotate credentials on rate limits instead of getting pinned to one key.
-    child_pool = _resolve_child_credential_pool(effective_provider, parent_agent)
-    if child_pool is not None:
-        child._credential_pool = child_pool
+    # Server deployment: credential pool sharing removed.
+    # Child agents resolve credentials independently via config/env.
+    _resolve_child_credential_pool(effective_provider, parent_agent)
 
     # Register child for interrupt propagation
     if hasattr(parent_agent, "_active_children"):
@@ -1384,15 +1382,8 @@ def _run_single_child(
 
     child_pool = getattr(child, "_credential_pool", None)
     leased_cred_id = None
-    if child_pool is not None:
-        leased_cred_id = child_pool.acquire_lease()
-        if leased_cred_id is not None:
-            try:
-                leased_entry = child_pool.current()
-                if leased_entry is not None and hasattr(child, "_swap_credential"):
-                    child._swap_credential(leased_entry)
-            except Exception as exc:
-                logger.debug("Failed to bind child to leased credential: %s", exc)
+    # Server deployment: credential pool rotation removed.
+    # Child agents use their own config/env credential resolution.
 
     # Heartbeat: periodically propagate child activity to the parent so the
     # gateway inactivity timeout doesn't fire while the subagent is working.
@@ -2343,26 +2334,8 @@ def _resolve_child_credential_pool(effective_provider: Optional[str], parent_age
     3. No pool available -> return None and let the child keep the inherited
        fixed credential behavior.
     """
-    if not effective_provider:
-        return getattr(parent_agent, "_credential_pool", None)
-
-    parent_provider = getattr(parent_agent, "provider", None) or ""
-    parent_pool = getattr(parent_agent, "_credential_pool", None)
-    if parent_pool is not None and effective_provider == parent_provider:
-        return parent_pool
-
-    try:
-        from agent.credential_pool import load_pool
-
-        pool = load_pool(effective_provider)
-        if pool is not None and pool.has_credentials():
-            return pool
-    except Exception as exc:
-        logger.debug(
-            "Could not load credential pool for child provider '%s': %s",
-            effective_provider,
-            exc,
-        )
+    # Server deployments: no credential pool sharing needed.
+    # Child agents use their own config/env-based credential resolution.
     return None
 
 
