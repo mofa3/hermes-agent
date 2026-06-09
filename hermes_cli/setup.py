@@ -436,20 +436,7 @@ def _print_setup_summary(config: dict, hermes_home):
     if subscription_features.video_gen.managed_by_nous:
         tool_status.append(("Video Generation (FAL via Nous subscription)", True, None))
     else:
-        try:
-            from agent.video_gen_registry import list_providers as _list_video_providers
-            _video_backend = None
-            for _vp in _list_video_providers():
-                try:
-                    if _vp.is_available():
-                        _video_backend = _vp.display_name
-                        break
-                except Exception:
-                    continue
-        except Exception:
-            _video_backend = None
-        if _video_backend:
-            tool_status.append((f"Video Generation ({_video_backend})", True, None))
+        pass  # agent.video_gen_registry module removed
 
     # TTS — show configured provider
     tts_provider = cfg_get(config, "tts", "provider", default="edge")

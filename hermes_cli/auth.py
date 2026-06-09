@@ -4502,41 +4502,12 @@ def _get_azure_foundry_auth_status() -> Dict[str, Any]:
     info["base_url"] = base_url
 
     if auth_mode == "entra_id":
-        try:
-            from agent.azure_identity_adapter import (
-                EntraIdentityConfig,
-                SCOPE_AI_AZURE_DEFAULT,
-                has_azure_identity_installed,
-            )
-            installed = has_azure_identity_installed()
-            entra_cfg = {}
-            if isinstance(model_cfg, dict) and isinstance(model_cfg.get("entra"), dict):
-                entra_cfg = model_cfg["entra"]
-            identity_config = EntraIdentityConfig.from_dict(
-                entra_cfg,
-                default_scope=SCOPE_AI_AZURE_DEFAULT,
-            )
-            info["azure_identity_installed"] = installed
-            info["scope"] = identity_config.scope
-            info["credential_probe"] = "not_run"
-            info["credential_verified"] = False
-            info["logged_in"] = bool(installed)
-            if not installed:
-                info["hint"] = (
-                    "azure-identity not installed. Install with: "
-                    "pip install azure-identity  (or rely on Hermes' "
-                    "lazy-install at first use)."
-                )
-            else:
-                info["hint"] = (
-                    "azure-identity is installed; live credential validation "
-                    "is skipped here. Run `hermes doctor` to verify token acquisition."
-                )
-            return info
-        except Exception as exc:
-            info["logged_in"] = False
-            info["error"] = f"azure-identity check failed: {exc}"
-            return info
+        info["logged_in"] = False
+        info["error"] = (
+            "entra_id auth mode is no longer supported. "
+            "The azure_identity_adapter module has been removed."
+        )
+        return info
 
     # api_key mode (default)
     try:

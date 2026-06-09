@@ -2796,11 +2796,8 @@ class AIAgent:
         except Exception:
             pass
 
-        # 3. Clean browser daemon sessions
-        try:
-            cleanup_browser(task_id)
-        except Exception:
-            pass
+        # 3. Clean browser daemon sessions (browser tools removed)
+        pass
 
         # 4. Close active child agents
         try:
