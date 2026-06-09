@@ -16,23 +16,22 @@ skill_manager_tool skills_tool skill_provenance skill_usage ...
 xai_http.py curator.py skills_config.py skills_hub.py
 ```
 
-### 2026-06-09 第二轮删减 (26 文件)
+### 2026-06-09 第三轮删减 (9 目录 + 7 文件)
 
 ```
-hermes_cli/:
-  copilot_auth.py, dingtalk_auth.py, codex_models.py
-  codex_runtime_plugin_migration.py, codex_runtime_switch.py, xai_retirement.py
-  voice.py, bundles.py, profile_describer.py, profile_distribution.py
+目录删除:
+  optional-mcps/, tui_gateway/, nix/, packaging/, datagen-config-examples/,
+  infographic/, assets/, locales/, .github/
 
-agent/:
-  image_gen_provider.py, image_gen_registry.py, image_routing.py
-  transcription_provider.py, transcription_registry.py
-  tts_provider.py, tts_registry.py
+根目录:
+  mini_swe_runner.py, hermes_bootstrap.py
 
-tools/:
-  homeassistant_tool.py, image_generation_tool.py
-  transcription_tools.py, tts_tool.py, voice_mode.py
-  neutts_synth.py, fal_common.py, yuanbao_tools.py, mixture_of_agents_tool.py
+agent/transports/ (非标准协议):
+  codex_app_server.py, codex_app_server_session.py,
+  codex_event_projector.py, hermes_tools_mcp_server.py
+
+agent/ (其他):
+  codex_runtime.py, copilot_acp_client.py, lmstudio_reasoning.py
 ```
 
 ---
@@ -50,17 +49,15 @@ tools/:
 | **消息平台 CLI** | telegram_managed_bot, slack_cli | 517 | 计划删除平台 |
 | **工具类** | backup, relaunch, completion, colors, dump, migrate, inventory, uninstall, browser_connect, container_boot, partial_compress | 4,087 | 非企业场景 |
 
-### 2.2 agent/ — 13 文件 + 2 子目录，~5,800 行
+### 2.2 agent/ — 9 文件 + 2 子目录，~3,900 行
 
 | 类别 | 文件 | 行数 |
 |------|------|------|
-| **非标准协议** | codex_runtime, copilot_acp_client | 1,221 |
-| **LM Studio** | lmstudio_reasoning | 48 |
 | **个人功能** | manual_compression_feedback, markdown_tables, subdirectory_hints, portal_tags, nous_rate_guard, stream_diag | 1,297 |
 | **LSP 子目录** | 11 文件 | ~4,300 |
 | **secret_sources/** | bitwarden.py | 660 |
 
-### 2.3 agent/transports/ — 4 文件，~1,790 行
+### 2.3 已删除 ✅
 
 | 文件 | 行数 | 原因 |
 |------|------|------|
@@ -77,26 +74,9 @@ tools/:
 | **看板** | kanban_tools | 1,431 |
 | **飞书文档** | feishu_doc_tool, feishu_drive_tool | 569 |
 
-### 2.5 根目录 — 2 文件，~860 行
+### 2.5 根目录 — 已删除 ✅
 
-| 文件 | 行数 | 原因 |
-|------|------|------|
-| `mini_swe_runner.py` | 731 | SWE-bench 运行器，非企业场景 |
-| `hermes_bootstrap.py` | 129 | 个人安装引导脚本 |
-
-### 2.6 目录级 — 9 个目录，~2MB
-
-| 目录 | 大小 | 原因 |
-|------|------|------|
-| `optional-mcps/` | 8KB | MCP 示例 |
-| `tui_gateway/` | 392KB | 已删 TUI 的网关 |
-| `nix/` | 136KB | 非 Docker 部署 |
-| `packaging/` | 8KB | 非 Docker 打包 |
-| `datagen-config-examples/` | 16KB | 数据示例 |
-| `infographic/` | 1.1MB | 信息图 |
-| `assets/` | 16KB | 静态资源 |
-| `locales/` | 52KB | i18n |
-| `.github/` | 312KB | 29 个 Actions 文件 |
+### 2.6 目录级 — 已删除 ✅
 
 ---
 
@@ -136,16 +116,13 @@ QQBOT, YUANBAO  # 均无对应适配器文件
 
 | 层级 | 待清理文件 | 待清理行数 | 风险 |
 |------|-----------|-----------|------|
-| hermes_cli/ | 28 文件 | ~24,000 | 中（需验证无 runtime import 级联） |
-| agent/ | 13 文件 + 2 目录 | ~5,800 | 高（核心路径交叉引用） |
-| tools/ | 6 文件 | ~4,700 | 中（工具注册需同步清理 toolsets.py） |
-| agent/transports/ | 4 文件 | ~1,790 | 低 |
-| 根目录 | 2 文件 | ~860 | 低 |
-| 目录删除 | 9 个 | ~2MB | 低 |
-| 僵尸引用 | toolsets/gateway | — | 低（已在 try/except 内） |
-| **总计** | **~53 文件 + 9 目录** | **~37,000 行** | |
+| hermes_cli/ | 28 文件 | ~24,000 | 中 |
+| agent/ | 9 文件 + 2 目录 | ~3,900 | 高 |
+| tools/ | 6 文件 | ~4,700 | 中 |
+| 僵尸引用 | toolsets/gateway | — | 低 |
+| **总计** | **~43 文件 + 2 目录** | **~30,000 行** | |
 
-> 已删减: 从 80 文件/60,000 行 → 53 文件/37,000 行 (-27 文件, -23,000 行)
+> 进度: 已从 80 文件/60,000 行 → 43 文件/30,000 行 (已清理约 50%)
 
 ---
 
