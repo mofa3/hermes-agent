@@ -145,7 +145,7 @@ _SESSION_HEADER_NAME = "X-Hermes-Session-Token"
 # unconditional part of the dashboard.  Kept as a module-level constant (rather
 # than inlining ``True`` at every gate) so the WS endpoints and the SPA token
 # injection share a single, testable seam.
-_DASHBOARD_EMBEDDED_CHAT_ENABLED = False
+_DASHBOARD_EMBEDDED_CHAT_ENABLED = True
 
 # Simple rate limiter for the reveal endpoint
 _reveal_timestamps: List[float] = []
