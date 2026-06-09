@@ -7704,10 +7704,9 @@ def _ws_close_reason(text: str) -> str:
 async def pty_ws(ws: WebSocket) -> None:
     peer = ws.client.host if ws.client else "?"
 
-    if not _DASHBOARD_EMBEDDED_CHAT_ENABLED:
-        _log.info("pty refused: embedded chat disabled peer=%s", peer)
-        await ws.close(code=4404, reason="embedded chat disabled")
-        return
+    # tui_gateway not available in server deployment
+    await ws.close(code=4404, reason="chat not available")
+    return
 
     # --- auth + host/origin/peer check (before accept so we can close
     #     cleanly AND tell the client WHY via the close code + reason).
@@ -7856,9 +7855,8 @@ async def gateway_ws(ws: WebSocket) -> None:
         await ws.close(code=4403)
         return
 
-    from tui_gateway.ws import handle_ws
-
-    await handle_ws(ws)
+    # tui_gateway not available in server deployment
+    await ws.close(code=4403)
 
 
 # ---------------------------------------------------------------------------

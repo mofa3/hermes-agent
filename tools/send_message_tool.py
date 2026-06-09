@@ -50,6 +50,13 @@ def _error(message: str) -> dict:
     return {"error": _sanitize_error_text(message)}
 
 
+SEND_MESSAGE_SCHEMA = {
+    "name": "send_message",
+    "description": "Send a message to a connected messaging platform.",
+    "parameters": {"type": "object", "properties": {}, "required": []}
+}
+
+
 def send_message_tool(args, **kw):
     """Handle cross-channel send_message tool calls."""
     action = args.get("action", "send")

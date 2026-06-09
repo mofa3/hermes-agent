@@ -316,3 +316,33 @@ def _resolve_kimi_base_url(api_key: str, default_url: str, env_override: str) ->
 
 def _resolve_zai_base_url(api_key: str, default_url: str, env_override: str) -> str:
     return env_override or default_url
+
+
+def _agent_key_is_usable(state, min_ttl_seconds: int) -> bool:
+    """Server deployment: no Nous agent keys."""
+    return False
+
+
+def resolve_nous_runtime_credentials(**kw):
+    raise AuthError("Nous Portal not available in server deployment", code="nous_unavailable")
+
+def resolve_codex_runtime_credentials():
+    raise AuthError("Codex not available", code="codex_unavailable")
+
+def resolve_xai_oauth_runtime_credentials():
+    raise AuthError("xAI OAuth not available", code="xai_unavailable")
+
+def resolve_minimax_oauth_runtime_credentials():
+    raise AuthError("MiniMax OAuth not available", code="minimax_unavailable")
+
+def _read_codex_tokens():
+    raise AuthError("Codex not available", code="codex_unavailable")
+
+def resolve_qwen_runtime_credentials():
+    raise AuthError("Qwen OAuth not available", code="qwen_unavailable")
+
+def resolve_external_process_provider_credentials(provider: str):
+    raise AuthError(f"'{provider}' not available", code="external_unavailable")
+
+def format_auth_error(error) -> str:
+    return str(error)
