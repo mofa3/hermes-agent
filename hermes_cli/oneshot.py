@@ -63,9 +63,7 @@ def _validate_explicit_toolsets(toolsets: object = None) -> tuple[list[str] | No
 
     if unresolved:
         try:
-            
-            discover_plugins()
-            plugin_valid = [name for name in unresolved if validate_toolset(name)]
+            pass  # hook removed
         except Exception:
             plugin_valid = []
 

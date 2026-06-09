@@ -178,10 +178,6 @@ def register_from_config(
 
     registered: List[ShellHookSpec] = []
 
-    # Import lazily — avoids circular imports at module-load time.
-    
-    manager = get_plugin_manager()
-
     # Idempotence + allowlist read happen under the lock; the TTY
     # prompt runs outside so other threads aren't parked on a blocking
     # input().  Mutation re-takes the lock with a defensive idempotence
@@ -209,7 +205,6 @@ def register_from_config(
         with _registered_lock:
             if key in _registered:
                 continue
-            manager._hooks.setdefault(spec.event, []).append(_make_callback(spec))
             _registered.add(key)
             registered.append(spec)
             logger.info(

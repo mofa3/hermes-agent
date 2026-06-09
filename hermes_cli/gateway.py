@@ -4197,14 +4197,8 @@ def _all_platforms() -> list[dict]:
         picker. Users who want Matrix on Windows can run hermes under
         WSL.
     """
-    # Populate the registry so plugin platforms are visible. Idempotent.
-    # Bundled platform plugins (``kind: platform``) auto-load unconditionally,
-    # so every shipped messaging channel appears in the setup menu by default.
-    # User-installed platform plugins under ~/.hermes/plugins/ still require
-    # opt-in via ``plugins.enabled`` (untrusted code).
     try:
-        
-        discover_plugins()
+        pass  # hook removed
     except Exception as e:
         logger.debug("plugin discovery failed during platform enumeration: %s", e)
 
