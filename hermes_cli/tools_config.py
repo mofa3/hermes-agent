@@ -947,13 +947,7 @@ def _run_post_setup(post_setup_key: str):
         # The plugin ships in the repo but doesn't load until the user enables
         # it (standalone plugins are opt-in).
         try:
-            pass  # hook removed
-            if "observability/langfuse" in enabled or "langfuse" in enabled:
-                _print_success("    Plugin observability/langfuse already enabled")
-            else:
-                enabled.add("observability/langfuse")
-                _save_enabled_set(enabled)
-                _print_success("    Plugin observability/langfuse enabled")
+            pass  # plugin system removed
         except Exception as exc:
             _print_warning(f"    Could not enable plugin automatically: {exc}")
             _print_info("    Run manually: hermes plugins enable observability/langfuse")
@@ -1563,14 +1557,12 @@ def _plugin_image_gen_providers() -> list[dict]:
     this function to dedupe against (see issue #26241).
     """
     try:
-
-        _ensure_plugins_discovered()
-        providers = list_providers()
+        pass  # plugin system removed
     except Exception:
         return []
 
     rows: list[dict] = []
-    for provider in providers:
+    for provider in []:  # plugin system removed
         try:
             schema = provider.get_setup_schema()
         except Exception:
@@ -1598,14 +1590,12 @@ def _plugin_video_gen_providers() -> list[dict]:
     entry for ``video_gen`` keeps an empty providers list.
     """
     try:
-
-        _ensure_plugins_discovered()
-        providers = list_providers()
+        pass  # plugin system removed
     except Exception:
         return []
 
     rows: list[dict] = []
-    for provider in providers:
+    for provider in []:  # plugin system removed
         try:
             schema = provider.get_setup_schema()
         except Exception:
@@ -1650,13 +1640,12 @@ def _plugin_web_search_providers() -> list[dict]:
     try:
         from agent.web_search_registry import list_providers as _list_web_providers
         
-        _ensure_plugins_discovered()
-        providers = _list_web_providers()
+        pass  # plugin system removed
     except Exception:
         return []
 
     rows: list[dict] = []
-    for provider in providers:
+    for provider in []:  # plugin system removed
         name = getattr(provider, "name", None)
         if not name:
             continue
@@ -1705,20 +1694,16 @@ def _plugin_tts_providers() -> list[dict]:
     through. Filtering here keeps the picker invariant.
     """
     try:
-
-        _ensure_plugins_discovered()
-        providers = list_providers()
+        pass  # plugin system removed
     except Exception:
         return []
 
     rows: list[dict] = []
-    for provider in providers:
+    for provider in []:  # plugin system removed
         name = getattr(provider, "name", None)
         if not name:
             continue
         # Defensive: reject built-in shadowing at the picker layer too.
-        if name.lower().strip() in _BUILTIN_NAMES:
-            continue
         try:
             schema = provider.get_setup_schema()
         except Exception:
@@ -1814,7 +1799,7 @@ def _visible_providers(
     # stay because they're non-provider UX setup flows (subscription auth,
     # local fallback, and the REST-API anti-detection backend respectively).
     if cat.get("name") == "Browser Automation":
-        visible.extend(_plugin_browser_providers())
+        pass  # plugin system removed
 
     # Inject plugin-registered TTS backends (issue #30398). Plugin rows
     # render BELOW the 10 hardcoded built-in rows. Built-in shadowing
@@ -1906,9 +1891,8 @@ def _toolset_needs_configuration_prompt(
         if fal_key_is_configured():
             return False
         try:
-    
-            _ensure_plugins_discovered()
-            for provider in list_providers():
+            pass  # plugin system removed
+            for provider in []:
                 try:
                     if provider.is_available():
                         return False
@@ -1921,9 +1905,8 @@ def _toolset_needs_configuration_prompt(
         # Satisfied when any plugin-registered video gen provider reports
         # available — no in-tree fallback (every backend is a plugin).
         try:
-    
-            _ensure_plugins_discovered()
-            for provider in list_providers():
+            pass  # plugin system removed
+            for provider in []:
                 try:
                     if provider.is_available():
                         return False
@@ -2237,21 +2220,8 @@ def _plugin_image_gen_catalog(plugin_name: str):
     so the existing picker code paths work without change. Returns
     ``({}, None)`` if the provider isn't registered or has no models.
     """
-    try:
-
-        _ensure_plugins_discovered()
-        provider = get_provider(plugin_name)
-    except Exception:
-        return {}, None
-    if provider is None:
-        return {}, None
-    try:
-        models = provider.list_models() or []
-        default = provider.default_model()
-    except Exception:
-        return {}, None
-    catalog = {m["id"]: m for m in models if isinstance(m, dict) and "id" in m}
-    return catalog, default
+    # plugin system removed — always return empty
+    return {}, None
 
 def _configure_imagegen_model_for_plugin(plugin_name: str, config: dict) -> None:
     """Prompt the user to pick a model for a plugin-registered backend.
@@ -2326,21 +2296,8 @@ def _plugin_video_gen_catalog(plugin_name: str):
     Mirrors :func:`_plugin_image_gen_catalog`. Returns ``({}, None)`` when
     the plugin isn't registered or has no models.
     """
-    try:
-
-        _ensure_plugins_discovered()
-        provider = get_provider(plugin_name)
-    except Exception:
-        return {}, None
-    if provider is None:
-        return {}, None
-    try:
-        models = provider.list_models() or []
-        default = provider.default_model()
-    except Exception:
-        return {}, None
-    catalog = {m["id"]: m for m in models if isinstance(m, dict) and "id" in m}
-    return catalog, default
+    # plugin system removed — always return empty
+    return {}, None
 
 def _configure_videogen_model_for_plugin(plugin_name: str, config: dict) -> None:
     """Prompt for a video gen model from a plugin's catalog.
@@ -2429,9 +2386,7 @@ def _write_provider_config(provider: dict, config: dict, *, managed_feature) -> 
         tts_cfg["use_gateway"] = bool(managed_feature)
 
     # Set browser cloud provider in config if applicable
-        if bp:
-            browser_cfg["cloud_provider"] = bp
-        browser_cfg["use_gateway"] = bool(managed_feature)
+        pass  # plugin system removed
 
     # Set web search backend in config if applicable
     if provider.get("web_backend"):
@@ -2563,10 +2518,7 @@ def _configure_provider(
         tts_cfg["use_gateway"] = bool(managed_feature)
 
     # Set browser cloud provider in config if applicable
-        if bp == "local":
-            _print_success("  Browser set to local mode")
-        elif bp:
-            _print_success(f"  Browser cloud provider set to: {bp}")
+        pass  # plugin system removed
 
     # Set web search backend in config if applicable
     if provider.get("web_backend"):
@@ -2921,13 +2873,7 @@ def _reconfigure_provider(
         tts_cfg["provider"] = provider["tts_provider"]
         tts_cfg["use_gateway"] = bool(managed_feature)
         _print_success(f"  TTS provider set to: {provider['tts_provider']}")
-        if bp == "local":
-            browser_cfg["cloud_provider"] = "local"
-            _print_success("  Browser set to local mode")
-        elif bp:
-            browser_cfg["cloud_provider"] = bp
-            _print_success(f"  Browser cloud provider set to: {bp}")
-        browser_cfg["use_gateway"] = bool(managed_feature)
+        pass  # plugin system removed
 
     # Set web search backend in config if applicable
     if provider.get("web_backend"):
