@@ -326,7 +326,7 @@ def _agent_key_is_usable(state, min_ttl_seconds: int) -> bool:
 def resolve_nous_runtime_credentials(**kw):
     raise AuthError("Nous Portal not available in server deployment", code="nous_unavailable")
 
-def resolve_codex_runtime_credentials():
+def resolve_codex_runtime_credentials(**kw):
     raise AuthError("Codex not available", code="codex_unavailable")
 
 def resolve_xai_oauth_runtime_credentials():
