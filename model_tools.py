@@ -397,8 +397,7 @@ def _compute_tool_definitions(
     # execute_code" even when the API key isn't configured or the toolset is
     # disabled (#560-discord).
     if "execute_code" in available_tool_names:
-        # code_execution_tool removed — skip dynamic schema building
-                break
+        pass  # code_execution_tool removed
 
     # Rebuild discord / discord_admin schemas based on the bot's privileged
     # intents (detected from GET /applications/@me) and the user's action
