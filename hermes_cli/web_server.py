@@ -105,7 +105,6 @@ async def _lifespan(app: "FastAPI"):
     app.state.event_lock = asyncio.Lock()
     yield
 
-
 def _get_event_state(app: "FastAPI"):
     """Return (event_channels, event_lock) from app.state.
 
@@ -121,7 +120,6 @@ def _get_event_state(app: "FastAPI"):
         app.state.event_channels = {}
         app.state.event_lock = asyncio.Lock()
         return app.state.event_channels, app.state.event_lock
-
 
 app = FastAPI(title="Hermes Agent", version=__version__, lifespan=_lifespan)
 
@@ -177,7 +175,6 @@ from hermes_cli.dashboard_auth.public_paths import (
     PUBLIC_API_PATHS as _PUBLIC_API_PATHS,
 )
 
-
 def _has_valid_session_token(request: Request) -> bool:
     """True if the request carries a valid dashboard session token.
 
@@ -197,12 +194,10 @@ def _has_valid_session_token(request: Request) -> bool:
     expected = f"Bearer {_SESSION_TOKEN}"
     return hmac.compare_digest(auth.encode(), expected.encode())
 
-
 def _require_token(request: Request) -> None:
     """Validate the ephemeral session token.  Raises 401 on mismatch."""
     if not _has_valid_session_token(request):
         raise HTTPException(status_code=401, detail="Unauthorized")
-
 
 # Accepted Host header values for loopback binds. DNS rebinding attacks
 # point a victim browser at an attacker-controlled hostname (evil.test)
@@ -213,7 +208,6 @@ def _require_token(request: Request) -> None:
 _LOOPBACK_HOST_VALUES: frozenset = frozenset({
     "localhost", "127.0.0.1", "::1",
 })
-
 
 def should_require_auth(host: str, allow_public: bool) -> bool:
     """Return True iff the dashboard OAuth auth gate must be active.
@@ -229,7 +223,6 @@ def should_require_auth(host: str, allow_public: bool) -> bool:
     exactly the threat model the gate is designed for.
     """
     return (host not in _LOOPBACK_HOST_VALUES) and (not allow_public)
-
 
 def _is_accepted_host(host_header: str, bound_host: str) -> bool:
     """True if the Host header targets the interface we bound to.
@@ -274,7 +267,6 @@ def _is_accepted_host(host_header: str, bound_host: str) -> bool:
     # Explicit non-loopback bind: require exact host match
     return host_only == bound_lc
 
-
 @app.middleware("http")
 async def host_header_middleware(request: Request, call_next):
     """Reject requests whose Host header doesn't match the bound interface.
@@ -304,7 +296,6 @@ async def host_header_middleware(request: Request, call_next):
             )
     return await call_next(request)
 
-
 # ---------------------------------------------------------------------------
 # Dashboard OAuth auth gate — engaged only when start_server flags the
 # bind as non-loopback-without-insecure.  No-op pass-through in loopback
@@ -313,12 +304,10 @@ async def host_header_middleware(request: Request, call_next):
 # auth_middleware so the order is: host check → cookie auth → token auth.
 # ---------------------------------------------------------------------------
 
-
 @app.middleware("http")
 async def _dashboard_auth_gate(request: Request, call_next):
     from hermes_cli.dashboard_auth.middleware import gated_auth_middleware
     return await gated_auth_middleware(request, call_next)
-
 
 @app.middleware("http")
 async def auth_middleware(request: Request, call_next):
@@ -336,7 +325,6 @@ async def auth_middleware(request: Request, call_next):
                 content={"detail": "Unauthorized"},
             )
     return await call_next(request)
-
 
 # ---------------------------------------------------------------------------
 # Config schema — auto-generated from DEFAULT_CONFIG
@@ -476,7 +464,6 @@ _CATEGORY_ORDER = [
     "tts", "stt", "logging", "discord", "auxiliary",
 ]
 
-
 def _infer_type(value: Any) -> str:
     """Infer a UI field type from a Python value."""
     if isinstance(value, bool):
@@ -490,7 +477,6 @@ def _infer_type(value: Any) -> str:
     if isinstance(value, dict):
         return "object"
     return "string"
-
 
 def _build_schema_from_config(
     config: Dict[str, Any],
@@ -531,7 +517,6 @@ def _build_schema_from_config(
             schema[full_key] = entry
     return schema
 
-
 CONFIG_SCHEMA = _build_schema_from_config(DEFAULT_CONFIG)
 
 # Inject virtual fields that don't live in DEFAULT_CONFIG but are surfaced
@@ -545,42 +530,33 @@ for _k, _v in CONFIG_SCHEMA.items():
         _ordered_schema["model_context_length"] = _mcl_entry
 CONFIG_SCHEMA = _ordered_schema
 
-
 class ConfigUpdate(BaseModel):
     config: dict
-
 
 class EnvVarUpdate(BaseModel):
     key: str
     value: str
 
-
 class EnvVarDelete(BaseModel):
     key: str
 
-
 class EnvVarReveal(BaseModel):
     key: str
-
 
 class MessagingPlatformUpdate(BaseModel):
     enabled: Optional[bool] = None
     env: Dict[str, str] = {}
     clear_env: List[str] = []
 
-
 class TelegramOnboardingStart(BaseModel):
     bot_name: Optional[str] = None
-
 
 class TelegramOnboardingApply(BaseModel):
     allowed_user_ids: List[str]
 
-
 class AudioTranscriptionRequest(BaseModel):
     data_url: str
     mime_type: Optional[str] = None
-
 
 class ModelAssignment(BaseModel):
     """Payload for POST /api/model/set — assign a provider/model to a slot.
@@ -595,7 +571,6 @@ class ModelAssignment(BaseModel):
     provider: str
     model: str
     task: str = ""
-
 
 _AUDIO_MIME_EXTENSIONS: Dict[str, str] = {
     "audio/aac": ".aac",
@@ -614,11 +589,9 @@ _AUDIO_MIME_EXTENSIONS: Dict[str, str] = {
 }
 _MAX_TRANSCRIPTION_UPLOAD_BYTES = 25 * 1024 * 1024
 
-
 def _audio_extension_for_mime(mime_type: str) -> str:
     normalized = (mime_type or "").split(";", 1)[0].strip().lower()
     return _AUDIO_MIME_EXTENSIONS.get(normalized, ".webm")
-
 
 class ModelAssignment(BaseModel):
     """Payload for POST /api/model/set — assign a provider/model to a slot.
@@ -638,7 +611,6 @@ class ModelAssignment(BaseModel):
     # reads model.base_url from config (it ignores OPENAI_BASE_URL), so this is
     # the path that actually wires a local endpoint into resolution.
     base_url: str = ""
-
 
 def _apply_main_model_assignment(
     model_cfg: "Any", provider: str, model: str, base_url: str = ""
@@ -666,7 +638,6 @@ def _apply_main_model_assignment(
     model_cfg.pop("context_length", None)
     return model_cfg
 
-
 _GATEWAY_HEALTH_URL = os.getenv("GATEWAY_HEALTH_URL")
 try:
     _GATEWAY_HEALTH_TIMEOUT = float(os.getenv("GATEWAY_HEALTH_TIMEOUT", "3"))
@@ -683,7 +654,6 @@ except (ValueError, TypeError):
 # in env vars.  The env vars still work for now so existing Compose deployments
 # don't break.  Do not add new callers — wire new uses through the planned
 # config surface.
-
 
 def _probe_gateway_health() -> tuple[bool, dict | None]:
     """Probe the gateway via its HTTP health endpoint (cross-container).
@@ -725,7 +695,6 @@ def _probe_gateway_health() -> tuple[bool, dict | None]:
         except Exception:
             continue
     return False, None
-
 
 @app.get("/api/status")
 async def get_status():
@@ -847,7 +816,6 @@ async def get_status():
         "auth_providers": auth_providers,
     }
 
-
 @app.get("/api/system/stats")
 async def get_system_stats():
     """Host + process system stats for the System page.
@@ -926,7 +894,6 @@ async def get_system_stats():
 
     return info
 
-
 # ---------------------------------------------------------------------------
 # Curator endpoints — background skill-maintenance status + controls.
 #
@@ -934,7 +901,6 @@ async def get_system_stats():
 # dashboard surfaces its state and the pause/resume/run-now controls that
 # `hermes curator` exposes.
 # ---------------------------------------------------------------------------
-
 
 @app.get("/api/curator")
 async def get_curator_status():
@@ -956,10 +922,8 @@ async def get_curator_status():
         "archive_after_days": _safe_call(curator, "get_archive_after_days", None),
     }
 
-
 class CuratorPause(BaseModel):
     paused: bool
-
 
 @app.put("/api/curator/paused")
 async def set_curator_paused(body: CuratorPause):
@@ -967,7 +931,6 @@ async def set_curator_paused(body: CuratorPause):
 
     curator.set_paused(bool(body.paused))
     return {"ok": True, "paused": bool(body.paused)}
-
 
 @app.post("/api/curator/run")
 async def run_curator():
@@ -978,7 +941,6 @@ async def run_curator():
         raise HTTPException(status_code=500, detail=f"Failed to run curator: {exc}")
     return {"ok": True, "pid": proc.pid, "name": "curator-run"}
 
-
 def _safe_call(mod, fn_name: str, default):
     try:
         fn = getattr(mod, fn_name, None)
@@ -986,59 +948,27 @@ def _safe_call(mod, fn_name: str, default):
     except Exception:
         return default
 
-
 # ---------------------------------------------------------------------------
 # Portal endpoint — Nous Portal auth + Tool Gateway routing status (read-only).
 # ---------------------------------------------------------------------------
 
-
 @app.get("/api/portal")
 async def get_portal_status():
-    cfg = load_config() or {}
-    auth: Dict[str, Any] = {}
-    try:
-        from hermes_cli.auth import get_nous_auth_status
-
-        auth = get_nous_auth_status() or {}
-    except Exception:
-        auth = {}
-
-    features = []
-    try:
-        from hermes_cli.nous_subscription import get_nous_subscription_features
-
-        feats = get_nous_subscription_features(cfg)
-        if feats is not None:
-            for feat in feats.items():
-                if getattr(feat, "managed_by_nous", False):
-                    state = "via Nous Portal"
-                elif getattr(feat, "active", False) and getattr(feat, "current_provider", None):
-                    state = feat.current_provider
-                elif getattr(feat, "active", False):
-                    state = "active"
-                else:
-                    state = "not configured"
-                features.append({"label": getattr(feat, "label", ""), "state": state})
-    except Exception:
-        _log.exception("portal features failed")
-
-    model_cfg = cfg.get("model") if isinstance(cfg.get("model"), dict) else {}
+    """Nous Portal removed — returns empty status."""
     return {
-        "logged_in": bool(auth.get("logged_in")),
-        "portal_url": auth.get("portal_base_url"),
-        "inference_url": auth.get("inference_base_url"),
-        "provider": str((model_cfg or {}).get("provider") or ""),
-        "subscription_url": "https://portal.nousresearch.com/manage-subscription",
-        "features": features,
+        "logged_in": False,
+        "portal_url": None,
+        "inference_url": None,
+        "provider": "",
+        "subscription_url": None,
+        "features": [],
     }
-
 
 # ---------------------------------------------------------------------------
 # Diagnostics: prompt-size, support dump, debug upload, config migrate.
 # All produce text output, so they spawn background actions tailed via
 # /api/actions/<name>/status.
 # ---------------------------------------------------------------------------
-
 
 @app.post("/api/ops/prompt-size")
 async def run_prompt_size():
@@ -1048,7 +978,6 @@ async def run_prompt_size():
         raise HTTPException(status_code=500, detail=f"Failed: {exc}")
     return {"ok": True, "pid": proc.pid, "name": "prompt-size"}
 
-
 @app.post("/api/ops/dump")
 async def run_dump():
     try:
@@ -1056,7 +985,6 @@ async def run_dump():
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Failed: {exc}")
     return {"ok": True, "pid": proc.pid, "name": "dump"}
-
 
 @app.post("/api/ops/config-migrate")
 async def run_config_migrate():
@@ -1066,7 +994,6 @@ async def run_config_migrate():
         raise HTTPException(status_code=500, detail=f"Failed: {exc}")
     return {"ok": True, "pid": proc.pid, "name": "config-migrate"}
 
-
 class DebugShareRequest(BaseModel):
     # Redaction is ON by default — force-mode scrubs credential-shaped tokens
     # out of log content before it leaves the machine. The toggle exists so an
@@ -1074,7 +1001,6 @@ class DebugShareRequest(BaseModel):
     redact: bool = True
     # Recent log lines included in the summary tail (full logs are separate).
     lines: int = 200
-
 
 @app.post("/api/ops/debug-share")
 async def run_debug_share_endpoint(body: DebugShareRequest | None = None):
@@ -1110,7 +1036,6 @@ async def run_debug_share_endpoint(body: DebugShareRequest | None = None):
         "redacted": result.redacted,
         "auto_delete_seconds": result.auto_delete_seconds,
     }
-
 
 # ---------------------------------------------------------------------------
 # Gateway + update actions (invoked from the Status page).
@@ -1149,7 +1074,6 @@ _ACTION_PROCS: Dict[str, subprocess.Popen] = {}
 # without spawning a subprocess (for example, unsupported Docker updates).
 _ACTION_RESULTS: Dict[str, Dict[str, Any]] = {}
 
-
 def _record_completed_action(name: str, message: str, exit_code: int = 1) -> None:
     """Record a non-spawned action result and write it to the action log."""
     log_file_name = _ACTION_LOG_FILES[name]
@@ -1164,7 +1088,6 @@ def _record_completed_action(name: str, message: str, exit_code: int = 1) -> Non
             log_file.write(b"\n")
     _ACTION_PROCS.pop(name, None)
     _ACTION_RESULTS[name] = {"exit_code": exit_code, "pid": None}
-
 
 def _spawn_hermes_action(subcommand: List[str], name: str) -> subprocess.Popen:
     """Spawn ``hermes <subcommand>`` detached and record the Popen handle.
@@ -1206,7 +1129,6 @@ def _spawn_hermes_action(subcommand: List[str], name: str) -> subprocess.Popen:
     _ACTION_PROCS[name] = proc
     return proc
 
-
 def _tail_lines(path: Path, n: int) -> List[str]:
     """Return the last ``n`` lines of ``path``.  Reads the whole file — fine
     for our small per-action logs.  Binary-decoded with ``errors='replace'``
@@ -1219,7 +1141,6 @@ def _tail_lines(path: Path, n: int) -> List[str]:
         return []
     lines = text.splitlines()
     return lines[-n:] if n > 0 else lines
-
 
 @app.post("/api/gateway/restart")
 async def restart_gateway():
@@ -1234,7 +1155,6 @@ async def restart_gateway():
         "pid": proc.pid,
         "name": "gateway-restart",
     }
-
 
 @app.post("/api/audio/transcribe")
 async def transcribe_audio_upload(payload: AudioTranscriptionRequest):
@@ -1309,17 +1229,14 @@ async def transcribe_audio_upload(payload: AudioTranscriptionRequest):
         "provider": result.get("provider"),
     }
 
-
 class TTSSpeakRequest(BaseModel):
     text: str
-
 
 def _elevenlabs_voice_label(voice: Dict[str, Any]) -> str:
     name = str(voice.get("name") or voice.get("voice_id") or "Voice").strip()
     category = str(voice.get("category") or "").strip()
 
     return f"{name} ({category})" if category else name
-
 
 @app.get("/api/audio/elevenlabs/voices")
 async def get_elevenlabs_voices():
@@ -1369,7 +1286,6 @@ async def get_elevenlabs_voices():
 
     voices.sort(key=lambda item: str(item.get("label") or "").lower())
     return {"available": True, "voices": voices}
-
 
 @app.post("/api/audio/speak")
 async def speak_text(payload: TTSSpeakRequest):
@@ -1435,7 +1351,6 @@ async def speak_text(payload: TTSSpeakRequest):
         "provider": result.get("provider"),
     }
 
-
 # ---------------------------------------------------------------------------
 # Chat SSE endpoint — lightweight agent chat via Server-Sent Events.
 # Replaces the xterm.js + PTY + tui_gateway stack with a simple HTTP API
@@ -1449,7 +1364,6 @@ _chat_agents_lock = threading.Lock()
 # Per-session conversation history: session_id → list of message dicts
 _chat_histories: Dict[str, List[Dict[str, Any]]] = {}
 _chat_histories_lock = threading.Lock()
-
 
 def _get_or_create_agent(session_id: str, model: Optional[str] = None) -> Any:
     """Return a cached AIAgent for *session_id*, creating one if needed."""
@@ -1482,12 +1396,10 @@ def _get_or_create_agent(session_id: str, model: Optional[str] = None) -> Any:
         _chat_agents[session_id] = agent
         return agent
 
-
 class ChatRequest(BaseModel):
     message: str
     model: Optional[str] = None
     session_id: str = "default"
-
 
 @app.post("/api/chat")
 async def chat_completion(body: ChatRequest, request: Request):
@@ -1511,7 +1423,6 @@ async def chat_completion(body: ChatRequest, request: Request):
             "Connection": "keep-alive",
         },
     )
-
 
 async def _chat_stream(message: str, model: Optional[str], session_id: str) -> Any:
     """SSE generator: runs agent conversation, yields deltas."""
@@ -1593,7 +1504,6 @@ async def _chat_stream(message: str, model: Optional[str], session_id: str) -> A
 
     yield f"data: {json.dumps({'type': 'done'})}\n\n"
 
-
 @app.get("/api/actions/{name}/status")
 async def get_action_status(name: str, lines: int = 200):
     """Tail an action log and report whether the process is still running."""
@@ -1622,7 +1532,6 @@ async def get_action_status(name: str, lines: int = 200):
         "pid": pid,
         "lines": tail,
     }
-
 
 @app.get("/api/sessions")
 async def get_sessions(
@@ -1689,7 +1598,6 @@ async def get_sessions(
     except Exception:
         _log.exception("GET /api/sessions failed")
         raise HTTPException(status_code=500, detail="Internal server error")
-
 
 @app.get("/api/profiles/sessions")
 async def get_profiles_sessions(
@@ -1797,7 +1705,6 @@ async def get_profiles_sessions(
         "offset": offset,
         "errors": errors,
     }
-
 
 @app.get("/api/sessions/search")
 async def search_sessions(q: str = "", limit: int = 20):
@@ -1961,7 +1868,6 @@ async def search_sessions(q: str = "", limit: int = 20):
         _log.exception("GET /api/sessions/search failed")
         raise HTTPException(status_code=500, detail="Search failed")
 
-
 def _normalize_config_for_web(config: Dict[str, Any]) -> Dict[str, Any]:
     """Normalize config for the web UI.
 
@@ -1984,23 +1890,19 @@ def _normalize_config_for_web(config: Dict[str, Any]) -> Dict[str, Any]:
         config["model_context_length"] = 0
     return config
 
-
 @app.get("/api/config")
 async def get_config():
     config = _normalize_config_for_web(load_config())
     # Strip internal keys that the frontend shouldn't see or send back
     return {k: v for k, v in config.items() if not k.startswith("_")}
 
-
 @app.get("/api/config/defaults")
 async def get_defaults():
     return DEFAULT_CONFIG
 
-
 @app.get("/api/config/schema")
 async def get_schema():
     return {"fields": CONFIG_SCHEMA, "category_order": _CATEGORY_ORDER}
-
 
 _EMPTY_MODEL_INFO: dict = {
     "model": "",
@@ -2010,7 +1912,6 @@ _EMPTY_MODEL_INFO: dict = {
     "effective_context_length": 0,
     "capabilities": {},
 }
-
 
 @app.get("/api/model/info")
 def get_model_info():
@@ -2088,7 +1989,6 @@ def get_model_info():
         _log.exception("GET /api/model/info failed")
         return dict(_EMPTY_MODEL_INFO)
 
-
 # ---------------------------------------------------------------------------
 # Model assignment — pick provider+model for main slot or auxiliary slots.
 # ---------------------------------------------------------------------------
@@ -2108,7 +2008,6 @@ _AUX_TASK_SLOTS: Tuple[str, ...] = (
     "curator",
 )
 
-
 @app.get("/api/model/options")
 def get_model_options():
     """Return authenticated providers + their curated model lists.
@@ -2127,7 +2026,6 @@ def get_model_options():
     except Exception:
         _log.exception("GET /api/model/options failed")
         raise HTTPException(status_code=500, detail="Failed to list model options")
-
 
 @app.get("/api/model/recommended-default")
 def get_recommended_default_model(provider: str = ""):
@@ -2200,7 +2098,6 @@ def get_recommended_default_model(provider: str = ""):
         _log.exception("GET /api/model/recommended-default failed")
         return {"provider": slug, "model": "", "free_tier": None}
 
-
 @app.get("/api/model/auxiliary")
 def get_auxiliary_models():
     """Return current auxiliary task assignments.
@@ -2243,7 +2140,6 @@ def get_auxiliary_models():
     except Exception:
         _log.exception("GET /api/model/auxiliary failed")
         raise HTTPException(status_code=500, detail="Failed to read auxiliary config")
-
 
 @app.post("/api/model/set")
 async def set_model_assignment(body: ModelAssignment):
@@ -2390,9 +2286,6 @@ async def set_model_assignment(body: ModelAssignment):
         _log.exception("POST /api/model/set failed")
         raise HTTPException(status_code=500, detail="Failed to save model assignment")
 
-
-
-
 def _denormalize_config_from_web(config: Dict[str, Any]) -> Dict[str, Any]:
     """Reverse _normalize_config_for_web before saving.
 
@@ -2444,7 +2337,6 @@ def _denormalize_config_from_web(config: Dict[str, Any]) -> Dict[str, Any]:
             pass  # can't read disk config — just use the string form
     return config
 
-
 @app.put("/api/config")
 async def update_config(body: ConfigUpdate):
     try:
@@ -2453,7 +2345,6 @@ async def update_config(body: ConfigUpdate):
     except Exception:
         _log.exception("PUT /api/config failed")
         raise HTTPException(status_code=500, detail="Internal server error")
-
 
 @app.get("/api/env")
 async def get_env_vars():
@@ -2478,7 +2369,6 @@ async def get_env_vars():
         }
     return result
 
-
 @app.put("/api/env")
 async def set_env_var(body: EnvVarUpdate):
     try:
@@ -2494,7 +2384,6 @@ async def set_env_var(body: EnvVarUpdate):
         _log.exception("PUT /api/env failed")
         raise HTTPException(status_code=500, detail="Internal server error")
 
-
 # Live credential probes keyed by env var. Each entry is (method, url, auth)
 # where auth is "bearer" (Authorization header) or "query" (?key=). A cheap
 # read-only models/key call that 401s on a bad token — enough to catch a
@@ -2506,7 +2395,6 @@ _CREDENTIAL_PROBES: dict[str, tuple[str, str]] = {
     "XAI_API_KEY": ("https://api.x.ai/v1/models", "bearer"),
     "GEMINI_API_KEY": ("https://generativelanguage.googleapis.com/v1beta/models", "query"),
 }
-
 
 def _parse_model_ids(resp: "Any") -> List[str]:
     """Extract model ids from an OpenAI-compatible ``/v1/models`` response.
@@ -2533,7 +2421,6 @@ def _parse_model_ids(resp: "Any") -> List[str]:
         if mid:
             ids.append(mid)
     return ids
-
 
 @app.post("/api/providers/validate")
 async def validate_provider_credential(body: EnvVarUpdate, request: Request):
@@ -2591,7 +2478,6 @@ async def validate_provider_credential(body: EnvVarUpdate, request: Request):
         return {"ok": True, "reachable": True, "message": ""}
     return {"ok": False, "reachable": True, "message": f"Provider returned HTTP {resp.status_code} for this key."}
 
-
 @app.delete("/api/env")
 async def remove_env_var(body: EnvVarDelete):
     try:
@@ -2609,7 +2495,6 @@ async def remove_env_var(body: EnvVarDelete):
     except Exception:
         _log.exception("DELETE /api/env failed")
         raise HTTPException(status_code=500, detail="Internal server error")
-
 
 @app.post("/api/env/reveal")
 async def reveal_env_var(body: EnvVarReveal, request: Request):
@@ -2639,7 +2524,6 @@ async def reveal_env_var(body: EnvVarReveal, request: Request):
 
     _log.info("env/reveal: %s", body.key)
     return {"key": body.key, "value": value}
-
 
 # Entries omit fields they don't need to override; the catalog builder fills
 # in env_vars from OPTIONAL_ENV_VARS via prefix matching when not specified,
@@ -2763,7 +2647,6 @@ _MESSAGING_ENV_FALLBACKS: dict[str, dict[str, Any]] = {
     },
 }
 
-
 def _messaging_platform_catalog() -> tuple[dict[str, Any], ...]:
     """Build the messaging catalog from the gateway's Platform enum + plugin registry.
 
@@ -2804,7 +2687,6 @@ def _messaging_platform_catalog() -> tuple[dict[str, Any], ...]:
     )
     return tuple(entries)
 
-
 def _channel_managed_env_keys() -> frozenset[str]:
     """Env-var keys owned by a Channels page platform card.
 
@@ -2823,7 +2705,6 @@ def _channel_managed_env_keys() -> frozenset[str]:
         _log.debug("could not build channel-managed env key set", exc_info=True)
         return frozenset()
 
-
 # Cross-cutting gateway / relay knobs stay on the Keys → Settings tab even though
 # they use the ``messaging`` category in OPTIONAL_ENV_VARS. Platform-scoped vars
 # (``DISCORD_*``, ``MATRIX_*``, …) are owned by the Messaging UI instead.
@@ -2832,7 +2713,6 @@ _MESSAGING_KEYS_PAGE_KEYS = frozenset({
     "GATEWAY_PROXY_KEY",
     "GATEWAY_PROXY_URL",
 })
-
 
 def _platform_env_prefixes(platform_id: str) -> tuple[str, ...]:
     """Env-var prefixes owned by a messaging platform card."""
@@ -2848,7 +2728,6 @@ def _platform_env_prefixes(platform_id: str) -> tuple[str, ...]:
         return aliases[platform_id]
     return (platform_id.upper().replace("-", "_") + "_",)
 
-
 def _discover_platform_env_vars(platform_id: str) -> tuple[str, ...]:
     """All messaging-category env vars for a platform (override + plugin + prefix)."""
     prefixes = _platform_env_prefixes(platform_id)
@@ -2863,7 +2742,6 @@ def _discover_platform_env_vars(platform_id: str) -> tuple[str, ...]:
         keys.append(name)
     return tuple(sorted(set(keys)))
 
-
 def _merge_platform_env_vars(
     platform_id: str,
     override: dict[str, Any],
@@ -2876,7 +2754,6 @@ def _merge_platform_env_vars(
     if plugin_entry is not None and plugin_entry.required_env:
         return tuple(dict.fromkeys((*tuple(plugin_entry.required_env), *discovered)))
     return discovered
-
 
 def _build_catalog_entry(
     platform_id: str, plugin_entry: Any | None = None
@@ -2912,13 +2789,11 @@ def _build_catalog_entry(
         "required_env": required_env,
     }
 
-
 def _catalog_lookup(platform_id: str) -> dict[str, Any] | None:
     for entry in _messaging_platform_catalog():
         if entry["id"] == platform_id:
             return entry
     return None
-
 
 def _messaging_env_info(key: str) -> dict[str, Any]:
     info = OPTIONAL_ENV_VARS.get(key) or _MESSAGING_ENV_FALLBACKS.get(key) or {}
@@ -2930,7 +2805,6 @@ def _messaging_env_info(key: str) -> dict[str, Any]:
         "advanced": info.get("advanced", False),
     }
 
-
 def _gateway_platform_config(platform_id: str):
     from gateway.config import Platform, load_gateway_config
 
@@ -2938,7 +2812,6 @@ def _gateway_platform_config(platform_id: str):
     platform = Platform(platform_id)
     platform_config = config.platforms.get(platform)
     return config, platform, platform_config
-
 
 def _messaging_platform_payload(
     entry: dict[str, Any], env_on_disk: dict[str, str], runtime: dict | None
@@ -3026,7 +2899,6 @@ def _messaging_platform_payload(
         "env_vars": env_vars,
     }
 
-
 def _write_platform_enabled(platform_id: str, enabled: bool) -> None:
     config = load_config()
     platforms = config.setdefault("platforms", {})
@@ -3040,10 +2912,8 @@ def _write_platform_enabled(platform_id: str, enabled: bool) -> None:
     platform_config["enabled"] = enabled
     save_config(config)
 
-
 _TELEGRAM_ONBOARDING_DEFAULT_URL = "https://setup.hermes-agent.nousresearch.com"
 _TELEGRAM_USER_ID_RE = re.compile(r"^\d+$")
-
 
 @dataclass
 class _TelegramOnboardingPairing:
@@ -3054,10 +2924,8 @@ class _TelegramOnboardingPairing:
     bot_username: str | None = None
     owner_user_id: str | None = None
 
-
 _telegram_onboarding_pairings: dict[str, _TelegramOnboardingPairing] = {}
 _telegram_onboarding_lock = threading.RLock()
-
 
 def _telegram_onboarding_base_url() -> str:
     return (
@@ -3065,7 +2933,6 @@ def _telegram_onboarding_base_url() -> str:
         .strip()
         .rstrip("/")
     )
-
 
 def _parse_expiry_ts(value: str) -> float:
     try:
@@ -3077,7 +2944,6 @@ def _parse_expiry_ts(value: str) -> float:
     except Exception:
         return time.time() + 600
 
-
 def _prune_telegram_onboarding_pairings() -> None:
     now = time.time()
     expired = [
@@ -3088,13 +2954,11 @@ def _prune_telegram_onboarding_pairings() -> None:
     for pairing_id in expired:
         _telegram_onboarding_pairings.pop(pairing_id, None)
 
-
 def _normalize_telegram_user_id(value: Any) -> str | None:
     normalized = str(value or "").strip()
     if _TELEGRAM_USER_ID_RE.fullmatch(normalized):
         return normalized
     return None
-
 
 def _telegram_onboarding_error_message(error: str, fallback: str) -> str:
     return {
@@ -3105,7 +2969,6 @@ def _telegram_onboarding_error_message(error: str, fallback: str) -> str:
         "telegram_manager_bot_token_not_configured": "Telegram setup service is not configured.",
         "telegram_token_fetch_failed": "Telegram could not finish bot setup. Try again.",
     }.get(error, fallback)
-
 
 def _telegram_onboarding_request_sync(
     method: str,
@@ -3166,7 +3029,6 @@ def _telegram_onboarding_request_sync(
         )
     return parsed
 
-
 async def _telegram_onboarding_request(
     method: str,
     path: str,
@@ -3181,7 +3043,6 @@ async def _telegram_onboarding_request(
         body=body,
         bearer_token=bearer_token,
     )
-
 
 @app.post("/api/messaging/telegram/onboarding/start")
 async def start_telegram_onboarding(body: TelegramOnboardingStart):
@@ -3219,7 +3080,6 @@ async def start_telegram_onboarding(body: TelegramOnboardingStart):
         "qr_payload": qr_payload,
         "expires_at": expires_at,
     }
-
 
 @app.get("/api/messaging/telegram/onboarding/{pairing_id}")
 async def get_telegram_onboarding_status(pairing_id: str):
@@ -3294,7 +3154,6 @@ async def get_telegram_onboarding_status(pairing_id: str):
         detail="Telegram setup service returned an unknown status.",
     )
 
-
 @app.post("/api/messaging/telegram/onboarding/{pairing_id}/apply")
 async def apply_telegram_onboarding(
     pairing_id: str, body: TelegramOnboardingApply
@@ -3356,13 +3215,11 @@ async def apply_telegram_onboarding(
         "needs_restart": True,
     }
 
-
 @app.delete("/api/messaging/telegram/onboarding/{pairing_id}")
 async def cancel_telegram_onboarding(pairing_id: str):
     with _telegram_onboarding_lock:
         _telegram_onboarding_pairings.pop(pairing_id, None)
     return {"ok": True}
-
 
 @app.get("/api/messaging/platforms")
 async def get_messaging_platforms():
@@ -3374,7 +3231,6 @@ async def get_messaging_platforms():
             for entry in _messaging_platform_catalog()
         ]
     }
-
 
 @app.put("/api/messaging/platforms/{platform_id}")
 async def update_messaging_platform(platform_id: str, body: MessagingPlatformUpdate):
@@ -3413,7 +3269,6 @@ async def update_messaging_platform(platform_id: str, body: MessagingPlatformUpd
     except Exception:
         _log.exception("PUT /api/messaging/platforms/%s failed", platform_id)
         raise HTTPException(status_code=500, detail="Internal server error")
-
 
 @app.post("/api/messaging/platforms/{platform_id}/test")
 async def test_messaging_platform(platform_id: str):
@@ -3464,7 +3319,6 @@ async def test_messaging_platform(platform_id: str):
         "message": "Setup looks complete, but the gateway has not reported a connection yet. Restart the gateway.",
     }
 
-
 # ---------------------------------------------------------------------------
 # OAuth provider endpoints — status + disconnect (Phase 1)
 # ---------------------------------------------------------------------------
@@ -3475,7 +3329,6 @@ async def test_messaging_platform(platform_id: str):
 # Phase 2 will add in-browser flows. For unconnected providers we return
 # the canonical ``hermes auth add <provider>`` command so the dashboard
 # can surface a one-click copy.
-
 
 def _truncate_token(value: Optional[str], visible: int = 6) -> str:
     """Return ``...XXXXXX`` (last N chars) for safe display in the UI.
@@ -3500,7 +3353,6 @@ def _truncate_token(value: Optional[str], visible: int = 6) -> str:
     if len(s) <= visible:
         return s
     return f"…{s[-visible:]}"
-
 
 def _anthropic_oauth_status() -> Dict[str, Any]:
     """Combined status across the three Anthropic credential sources we read.
@@ -3566,7 +3418,6 @@ def _anthropic_oauth_status() -> Dict[str, Any]:
         }
     return {"logged_in": False, "source": None}
 
-
 def _claude_code_only_status() -> Dict[str, Any]:
     """Surface Claude Code CLI credentials as their own provider entry.
 
@@ -3590,7 +3441,6 @@ def _claude_code_only_status() -> Dict[str, Any]:
         }
     return {"logged_in": False, "source": None}
 
-
 # Provider catalog. The order matters — it's how we render the UI list.
 # ``cli_command`` is what the dashboard surfaces as the copy-to-clipboard
 # fallback while Phase 2 (in-browser flows) isn't built yet.
@@ -3599,54 +3449,6 @@ def _claude_code_only_status() -> Dict[str, Any]:
 # show code + verification URL + poll, ``external`` = read-only (delegated
 # to a third-party CLI like Claude Code or Qwen).
 _OAUTH_PROVIDER_CATALOG: tuple[Dict[str, Any], ...] = (
-    {
-        "id": "nous",
-        "name": "Nous Portal",
-        "flow": "device_code",
-        "cli_command": "hermes auth add nous",
-        "docs_url": "https://portal.nousresearch.com",
-        "status_fn": None,  # dispatched via auth.get_nous_auth_status
-    },
-    {
-        "id": "openai-codex",
-        "name": "OpenAI OAuth (ChatGPT)",
-        "flow": "device_code",
-        "cli_command": "hermes auth add openai-codex",
-        "docs_url": "https://platform.openai.com/docs",
-        "status_fn": None,  # dispatched via auth.get_codex_auth_status
-    },
-    {
-        "id": "qwen-oauth",
-        "name": "Qwen (via Qwen CLI)",
-        "flow": "external",
-        "cli_command": "hermes auth add qwen-oauth",
-        "docs_url": "https://github.com/QwenLM/qwen-code",
-        "status_fn": None,  # dispatched via auth.get_qwen_auth_status
-    },
-    {
-        "id": "minimax-oauth",
-        "name": "MiniMax (OAuth)",
-        # MiniMax's flow is structurally device-code (verification URI +
-        # user code, backend polls the token endpoint) with a PKCE
-        # extension for code-binding. The dashboard renders the same UX
-        # as Nous's device-code flow; the PKCE bit is a security
-        # extension that doesn't change the operator experience.
-        "flow": "device_code",
-        "cli_command": "hermes auth add minimax-oauth",
-        "docs_url": "https://www.minimax.io",
-        "status_fn": None,  # dispatched via auth.get_minimax_oauth_auth_status
-    },
-    {
-        "id": "xai-oauth",
-        "name": "xAI Grok OAuth (SuperGrok / Premium+)",
-        # Loopback PKCE: the desktop's local backend binds a 127.0.0.1
-        # callback server, the client opens the browser, and the redirect
-        # lands back on the loopback listener — no code to copy/paste.
-        "flow": "loopback",
-        "cli_command": "hermes auth add xai-oauth",
-        "docs_url": "https://hermes-agent.nousresearch.com/docs/guides/xai-grok-oauth",
-        "status_fn": None,  # dispatched via auth.get_xai_oauth_auth_status
-    },
     # ── Anthropic / Claude entries sit at the bottom: the API-key path
     # first, then the subscription OAuth path (which only works with extra
     # usage credits on top of a Claude Max plan — see disclaimer in name).
@@ -3668,7 +3470,6 @@ _OAUTH_PROVIDER_CATALOG: tuple[Dict[str, Any], ...] = (
     },
 )
 
-
 def _resolve_provider_status(provider_id: str, status_fn) -> Dict[str, Any]:
     """Dispatch to the right status helper for an OAuth provider entry."""
     if status_fn is not None:
@@ -3676,67 +3477,9 @@ def _resolve_provider_status(provider_id: str, status_fn) -> Dict[str, Any]:
             return status_fn()
         except Exception as e:
             return {"logged_in": False, "error": str(e)}
-    try:
-        from hermes_cli import auth as hauth
-        if provider_id == "nous":
-            raw = hauth.get_nous_auth_status()
-            return {
-                "logged_in": bool(raw.get("logged_in")),
-                "source": "nous_portal",
-                "source_label": raw.get("portal_base_url") or "Nous Portal",
-                "token_preview": _truncate_token(raw.get("access_token")),
-                "expires_at": raw.get("access_expires_at"),
-                "has_refresh_token": bool(raw.get("has_refresh_token")),
-            }
-        if provider_id == "openai-codex":
-            raw = hauth.get_codex_auth_status()
-            return {
-                "logged_in": bool(raw.get("logged_in")),
-                "source": raw.get("source") or "openai_codex",
-                "source_label": raw.get("auth_mode") or "OpenAI Codex",
-                "token_preview": _truncate_token(raw.get("api_key")),
-                "expires_at": None,
-                "has_refresh_token": False,
-                "last_refresh": raw.get("last_refresh"),
-            }
-        if provider_id == "qwen-oauth":
-            raw = hauth.get_qwen_auth_status()
-            return {
-                "logged_in": bool(raw.get("logged_in")),
-                "source": "qwen_cli",
-                "source_label": raw.get("auth_store_path") or "Qwen CLI",
-                "token_preview": _truncate_token(raw.get("access_token")),
-                "expires_at": raw.get("expires_at"),
-                "has_refresh_token": bool(raw.get("has_refresh_token")),
-            }
-        if provider_id == "minimax-oauth":
-            raw = hauth.get_minimax_oauth_auth_status()
-            return {
-                "logged_in": bool(raw.get("logged_in")),
-                "source": "minimax_oauth",
-                "source_label": f"MiniMax ({raw.get('region', 'global')})",
-                "token_preview": None,
-                "expires_at": raw.get("expires_at"),
-                "has_refresh_token": True,
-            }
-        if provider_id == "xai-oauth":
-            raw = hauth.get_xai_oauth_auth_status()
-            # source_label is meant to be a human-readable origin (auth-store
-            # path / credential source), not the internal auth_mode string
-            # ("oauth_pkce"). Prefer the store path, then the source slug.
-            return {
-                "logged_in": bool(raw.get("logged_in")),
-                "source": raw.get("source") or "xai_oauth",
-                "source_label": raw.get("auth_store") or raw.get("source") or "xAI Grok OAuth",
-                "token_preview": _truncate_token(raw.get("api_key")),
-                "expires_at": None,
-                "has_refresh_token": True,
-                "last_refresh": raw.get("last_refresh"),
-            }
-    except Exception as e:
-        return {"logged_in": False, "error": str(e)}
+    # Dead provider auth status functions removed; only active providers
+    # (anthropic, etc.) dispatch through registered status_fns below
     return {"logged_in": False}
-
 
 @app.get("/api/providers/oauth")
 async def list_oauth_providers():
@@ -3768,7 +3511,6 @@ async def list_oauth_providers():
             "status": status,
         })
     return {"providers": providers}
-
 
 @app.delete("/api/providers/oauth/{provider_id}")
 async def disconnect_oauth_provider(provider_id: str, request: Request):
@@ -3811,7 +3553,6 @@ async def disconnect_oauth_provider(provider_id: str, request: Request):
     except Exception as e:
         _log.exception("disconnect %s failed", provider_id)
         raise HTTPException(status_code=500, detail=str(e))
-
 
 # ---------------------------------------------------------------------------
 # OAuth Phase 2 — in-browser PKCE & device-code flows
@@ -3882,7 +3623,6 @@ except ImportError:
     _ANTHROPIC_OAUTH_AVAILABLE = False
 _ANTHROPIC_OAUTH_AUTHORIZE_URL = "https://claude.ai/oauth/authorize"
 
-
 def _gc_oauth_sessions() -> None:
     """Drop expired sessions. Called opportunistically on /start."""
     cutoff = time.time() - _OAUTH_SESSION_TTL_SECONDS
@@ -3890,7 +3630,6 @@ def _gc_oauth_sessions() -> None:
         stale = [sid for sid, sess in _oauth_sessions.items() if sess["created_at"] < cutoff]
         for sid in stale:
             _oauth_sessions.pop(sid, None)
-
 
 def _new_oauth_session(provider_id: str, flow: str) -> tuple[str, Dict[str, Any]]:
     """Create + register a new OAuth session, return (session_id, session_dict)."""
@@ -3906,7 +3645,6 @@ def _new_oauth_session(provider_id: str, flow: str) -> tuple[str, Dict[str, Any]
     with _oauth_sessions_lock:
         _oauth_sessions[sid] = sess
     return sid, sess
-
 
 def _save_anthropic_oauth_creds(access_token: str, refresh_token: str, expires_at_ms: int) -> None:
     """Persist Anthropic PKCE creds to both Hermes file AND credential pool.
@@ -3943,7 +3681,6 @@ def _save_anthropic_oauth_creds(access_token: str, refresh_token: str, expires_a
     # Best-effort credential-pool insert. Failure here doesn't invalidate
     # Server deployment: no credential pool. OAuth tokens stored via auth.py.
 
-
 def _start_anthropic_pkce() -> Dict[str, Any]:
     """Begin PKCE flow. Returns the auth URL the UI should open."""
     if not _ANTHROPIC_OAUTH_AVAILABLE:
@@ -3969,7 +3706,6 @@ def _start_anthropic_pkce() -> Dict[str, Any]:
         "auth_url": auth_url,
         "expires_in": _OAUTH_SESSION_TTL_SECONDS,
     }
-
 
 def _submit_anthropic_pkce(session_id: str, code_input: str) -> Dict[str, Any]:
     """Exchange authorization code for tokens. Persists on success."""
@@ -4035,7 +3771,6 @@ def _submit_anthropic_pkce(session_id: str, code_input: str) -> Dict[str, Any]:
         sess["status"] = "approved"
     _log.info("oauth/pkce: anthropic login completed (session=%s)", session_id)
     return {"ok": True, "status": "approved"}
-
 
 async def _start_device_code_flow(provider_id: str) -> Dict[str, Any]:
     """Initiate a device-code flow (Nous, OpenAI Codex, or MiniMax).
@@ -4209,7 +3944,6 @@ async def _start_device_code_flow(provider_id: str) -> Dict[str, Any]:
 
     raise HTTPException(status_code=400, detail=f"Provider {provider_id} does not support device-code flow")
 
-
 # xAI Grok OAuth uses a loopback-redirect PKCE flow (RFC 8252). Unlike the
 # device-code providers there is no user_code to display: the local backend
 # binds a 127.0.0.1 callback server, the client opens the authorize URL in
@@ -4217,173 +3951,6 @@ async def _start_device_code_flow(provider_id: str) -> Dict[str, Any]:
 # background worker waits for that callback, exchanges the code, and persists
 # the tokens exactly like `hermes auth add xai-oauth`.
 _XAI_LOOPBACK_TIMEOUT_SECONDS = 300.0
-
-
-def _start_xai_loopback_flow() -> Dict[str, Any]:
-    """Begin the xAI loopback PKCE flow.
-
-    Binds the local callback server, builds the authorize URL, and spawns a
-    background worker that waits for the redirect and finishes the exchange.
-    Returns the authorize URL for the client to open in the browser.
-    """
-    from hermes_cli import auth as hauth
-
-    discovery = hauth._xai_oauth_discovery()
-    server, thread, callback_result, redirect_uri = hauth._xai_start_callback_server()
-    try:
-        hauth._xai_validate_loopback_redirect_uri(redirect_uri)
-        verifier = hauth._oauth_pkce_code_verifier()
-        challenge = hauth._oauth_pkce_code_challenge(verifier)
-        state = secrets.token_hex(16)
-        nonce = secrets.token_hex(16)
-        authorize_url = hauth._xai_oauth_build_authorize_url(
-            authorization_endpoint=discovery["authorization_endpoint"],
-            redirect_uri=redirect_uri,
-            code_challenge=challenge,
-            state=state,
-            nonce=nonce,
-        )
-    except Exception:
-        # Binding succeeded but URL construction failed — release the socket
-        # and join the serving thread so we don't leak a listener (or a
-        # lingering daemon thread) on the loopback port.
-        try:
-            server.shutdown()
-            server.server_close()
-        except Exception:
-            pass
-        try:
-            thread.join(timeout=1.0)
-        except Exception:
-            pass
-        raise
-
-    sid, sess = _new_oauth_session("xai-oauth", "loopback")
-    sess["server"] = server
-    sess["thread"] = thread
-    sess["callback_result"] = callback_result
-    sess["redirect_uri"] = redirect_uri
-    sess["verifier"] = verifier
-    sess["challenge"] = challenge
-    sess["state"] = state
-    sess["token_endpoint"] = discovery["token_endpoint"]
-    sess["discovery"] = discovery
-    sess["expires_at"] = time.time() + _XAI_LOOPBACK_TIMEOUT_SECONDS
-    threading.Thread(
-        target=_xai_loopback_worker, args=(sid,), daemon=True,
-        name=f"oauth-xai-{sid[:6]}",
-    ).start()
-    return {
-        "session_id": sid,
-        "flow": "loopback",
-        "auth_url": authorize_url,
-        "expires_in": int(_XAI_LOOPBACK_TIMEOUT_SECONDS),
-    }
-
-
-def _xai_loopback_worker(session_id: str) -> None:
-    """Wait for the xAI loopback callback, exchange the code, persist tokens."""
-    from datetime import datetime, timezone
-
-    from hermes_cli import auth as hauth
-
-    with _oauth_sessions_lock:
-        sess = _oauth_sessions.get(session_id)
-    if not sess:
-        return
-
-    def _fail(message: str) -> None:
-        with _oauth_sessions_lock:
-            s = _oauth_sessions.get(session_id)
-            if s is not None:
-                s["status"] = "error"
-                s["error_message"] = message
-
-    def _cancelled() -> bool:
-        # The session is removed from the registry when the user cancels
-        # (DELETE /sessions/{id}). If that happened while we were blocked on
-        # the callback or token exchange, abort instead of persisting tokens
-        # the user no longer wants.
-        with _oauth_sessions_lock:
-            return session_id not in _oauth_sessions
-
-    try:
-        callback = hauth._xai_wait_for_callback(
-            sess["server"],
-            sess["thread"],
-            sess["callback_result"],
-            timeout_seconds=_XAI_LOOPBACK_TIMEOUT_SECONDS,
-        )
-    except Exception as exc:
-        _fail(f"xAI authorization timed out: {exc}")
-        return
-
-    if _cancelled():
-        return
-
-    if callback.get("error"):
-        detail = callback.get("error_description") or callback["error"]
-        _fail(f"xAI authorization failed: {detail}")
-        return
-    if callback.get("state") != sess["state"]:
-        _fail("xAI authorization failed: state mismatch.")
-        return
-    code = str(callback.get("code") or "").strip()
-    if not code:
-        _fail("xAI authorization failed: missing authorization code.")
-        return
-
-    try:
-        payload = hauth._xai_oauth_exchange_code_for_tokens(
-            token_endpoint=sess["token_endpoint"],
-            code=code,
-            redirect_uri=sess["redirect_uri"],
-            code_verifier=sess["verifier"],
-            code_challenge=sess["challenge"],
-        )
-        access_token = str(payload.get("access_token", "") or "").strip()
-        refresh_token = str(payload.get("refresh_token", "") or "").strip()
-        if not access_token or not refresh_token:
-            _fail("xAI token exchange did not return the expected tokens.")
-            return
-        base_url = hauth._xai_validate_inference_base_url(
-            os.getenv("HERMES_XAI_BASE_URL", "").strip().rstrip("/")
-            or os.getenv("XAI_BASE_URL", "").strip().rstrip("/"),
-            fallback=hauth.DEFAULT_XAI_OAUTH_BASE_URL,
-        )
-        last_refresh = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
-        tokens = {
-            "access_token": access_token,
-            "refresh_token": refresh_token,
-            "id_token": str(payload.get("id_token", "") or "").strip(),
-            "expires_in": payload.get("expires_in"),
-            "token_type": str(payload.get("token_type") or "Bearer").strip() or "Bearer",
-        }
-        if _cancelled():
-            return
-        hauth._save_xai_oauth_tokens(
-            tokens,
-            discovery=sess.get("discovery"),
-            redirect_uri=sess["redirect_uri"],
-            last_refresh=last_refresh,
-        )
-        _add_xai_oauth_pool_entry(access_token, refresh_token, base_url, last_refresh)
-    except Exception as exc:
-        _fail(f"xAI token exchange failed: {exc}")
-        return
-
-    with _oauth_sessions_lock:
-        s = _oauth_sessions.get(session_id)
-        if s is not None:
-            s["status"] = "approved"
-    _log.info("oauth/loopback: xai-oauth login completed (session=%s)", session_id)
-
-
-def _add_xai_oauth_pool_entry(
-    access_token: str, refresh_token: str, base_url: str, last_refresh: str
-) -> None:
-    """Server deployment: no credential pool. OAuth tokens stored via auth.py."""
-
 
 def _nous_poller(session_id: str) -> None:
     """Background poller that drives a Nous device-code flow to completion."""
@@ -4446,7 +4013,6 @@ def _nous_poller(session_id: str) -> None:
         with _oauth_sessions_lock:
             sess["status"] = "error"
             sess["error_message"] = str(e)
-
 
 def _minimax_poller(session_id: str) -> None:
     """Background poller that drives a MiniMax OAuth flow to completion.
@@ -4529,7 +4095,6 @@ def _minimax_poller(session_id: str) -> None:
         with _oauth_sessions_lock:
             sess["status"] = "error"
             sess["error_message"] = str(e)
-
 
 def _codex_full_login_worker(session_id: str) -> None:
     """Run the complete OpenAI Codex device-code flow.
@@ -4648,7 +4213,6 @@ def _codex_full_login_worker(session_id: str) -> None:
                 s["status"] = "error"
                 s["error_message"] = str(e)
 
-
 @app.post("/api/providers/oauth/{provider_id}/start")
 async def start_oauth_login(provider_id: str, request: Request):
     """Initiate an OAuth login flow. Token-protected."""
@@ -4674,10 +4238,6 @@ async def start_oauth_login(provider_id: str, request: Request):
             return _start_anthropic_pkce()
         if catalog_entry["flow"] == "device_code":
             return await _start_device_code_flow(provider_id)
-        if catalog_entry["flow"] == "loopback" and provider_id == "xai-oauth":
-            return await asyncio.get_running_loop().run_in_executor(
-                None, _start_xai_loopback_flow
-            )
     except HTTPException:
         raise
     except Exception as e:
@@ -4685,11 +4245,9 @@ async def start_oauth_login(provider_id: str, request: Request):
         raise HTTPException(status_code=500, detail=str(e))
     raise HTTPException(status_code=400, detail="Unsupported flow")
 
-
 class OAuthSubmitBody(BaseModel):
     session_id: str
     code: str
-
 
 @app.post("/api/providers/oauth/{provider_id}/submit")
 async def submit_oauth_code(provider_id: str, body: OAuthSubmitBody, request: Request):
@@ -4700,7 +4258,6 @@ async def submit_oauth_code(provider_id: str, body: OAuthSubmitBody, request: Re
             None, _submit_anthropic_pkce, body.session_id, body.code,
         )
     raise HTTPException(status_code=400, detail=f"submit not supported for {provider_id}")
-
 
 @app.get("/api/providers/oauth/{provider_id}/poll/{session_id}")
 async def poll_oauth_session(provider_id: str, session_id: str):
@@ -4723,7 +4280,6 @@ async def poll_oauth_session(provider_id: str, session_id: str):
         "error_message": sess.get("error_message"),
         "expires_at": sess.get("expires_at"),
     }
-
 
 @app.delete("/api/providers/oauth/sessions/{session_id}")
 async def cancel_oauth_session(session_id: str, request: Request):
@@ -4762,12 +4318,9 @@ async def cancel_oauth_session(session_id: str, request: Request):
             pass
     return {"ok": True, "session_id": session_id}
 
-
 # ---------------------------------------------------------------------------
 # Session detail endpoints
 # ---------------------------------------------------------------------------
-
-
 
 def _session_latest_descendant(session_id: str):
     """Resolve a session id to the newest child leaf session.
@@ -4845,7 +4398,6 @@ def _session_latest_descendant(session_id: str):
     finally:
         db.close()
 
-
 # CRITICAL — every literal-path route below MUST be declared BEFORE the
 # templated ``/api/sessions/{session_id}`` family that follows. FastAPI/
 # Starlette match routes in registration order, and the ``{session_id}``
@@ -4858,7 +4410,6 @@ def _session_latest_descendant(session_id: str):
 # reorder this block, move every route in it together.
 class BulkDeleteSessions(BaseModel):
     ids: List[str]
-
 
 @app.post("/api/sessions/bulk-delete")
 async def bulk_delete_sessions_endpoint(body: BulkDeleteSessions):
@@ -4910,7 +4461,6 @@ async def bulk_delete_sessions_endpoint(body: BulkDeleteSessions):
     finally:
         db.close()
 
-
 @app.get("/api/sessions/empty/count")
 async def count_empty_sessions_endpoint():
     """Return the number of empty, ended, non-archived sessions.
@@ -4925,7 +4475,6 @@ async def count_empty_sessions_endpoint():
         return {"count": db.count_empty_sessions()}
     finally:
         db.close()
-
 
 @app.delete("/api/sessions/empty")
 async def delete_empty_sessions_endpoint():
@@ -4954,7 +4503,6 @@ async def delete_empty_sessions_endpoint():
         return {"ok": True, "deleted": deleted}
     finally:
         db.close()
-
 
 @app.get("/api/sessions/stats")
 async def get_session_stats():
@@ -4988,7 +4536,6 @@ async def get_session_stats():
     finally:
         db.close()
 
-
 def _open_session_db_for_profile(profile: Optional[str]):
     """Open a SessionDB for read paths, optionally for another profile.
 
@@ -5003,7 +4550,6 @@ def _open_session_db_for_profile(profile: Optional[str]):
     _name, home = _cron_profile_home(profile)
     return SessionDB(db_path=Path(home) / "state.db")
 
-
 @app.get("/api/sessions/{session_id}")
 async def get_session_detail(session_id: str, profile: Optional[str] = None):
     db = _open_session_db_for_profile(profile)
@@ -5017,8 +4563,6 @@ async def get_session_detail(session_id: str, profile: Optional[str] = None):
         return session
     finally:
         db.close()
-
-
 
 @app.get("/api/sessions/{session_id}/latest-descendant")
 async def get_session_latest_descendant(session_id: str):
@@ -5044,7 +4588,6 @@ async def get_session_messages(session_id: str, profile: Optional[str] = None):
     finally:
         db.close()
 
-
 @app.delete("/api/sessions/{session_id}")
 async def delete_session_endpoint(session_id: str, profile: Optional[str] = None):
     # ``profile`` deletes a session belonging to another (local) profile by
@@ -5058,14 +4601,12 @@ async def delete_session_endpoint(session_id: str, profile: Optional[str] = None
     finally:
         db.close()
 
-
 class SessionRename(BaseModel):
     title: Optional[str] = None
     archived: Optional[bool] = None
     # Mutate a session belonging to another profile (opens its state.db). Omit
     # for the current/default profile.
     profile: Optional[str] = None
-
 
 @app.patch("/api/sessions/{session_id}")
 async def rename_session_endpoint(session_id: str, body: SessionRename):
@@ -5100,7 +4641,6 @@ async def rename_session_endpoint(session_id: str, body: SessionRename):
     finally:
         db.close()
 
-
 @app.get("/api/sessions/{session_id}/export")
 async def export_session_endpoint(session_id: str):
     """Export a single session (metadata + messages) as JSON."""
@@ -5118,11 +4658,9 @@ async def export_session_endpoint(session_id: str):
     finally:
         db.close()
 
-
 class SessionPrune(BaseModel):
     older_than_days: int = 90
     source: Optional[str] = None
-
 
 @app.post("/api/sessions/prune")
 async def prune_sessions_endpoint(body: SessionPrune):
@@ -5143,11 +4681,9 @@ async def prune_sessions_endpoint(body: SessionPrune):
     finally:
         db.close()
 
-
 # ---------------------------------------------------------------------------
 # Log viewer endpoint
 # ---------------------------------------------------------------------------
-
 
 @app.get("/api/logs")
 async def get_logs(
@@ -5201,11 +4737,9 @@ async def get_logs(
         result = [l for l in result if needle in l.lower()][-min(lines, 500):]
     return {"file": file, "lines": result}
 
-
 # ---------------------------------------------------------------------------
 # Cron job management endpoints
 # ---------------------------------------------------------------------------
-
 
 class CronJobCreate(BaseModel):
     prompt: str
@@ -5213,13 +4747,10 @@ class CronJobCreate(BaseModel):
     name: str = ""
     deliver: str = "local"
 
-
 class CronJobUpdate(BaseModel):
     updates: dict
 
-
 _CRON_PROFILE_LOCK = threading.RLock()
-
 
 def _cron_profile_dicts() -> List[Dict[str, Any]]:
     """Return dashboard profile records, falling back to a directory scan."""
@@ -5229,7 +4760,6 @@ def _cron_profile_dicts() -> List[Dict[str, Any]]:
     except Exception:
         _log.exception("Failed to list profiles for cron dashboard; falling back to directory scan")
         return _fallback_profile_dicts(profiles_mod)
-
 
 def _cron_profile_home(profile: Optional[str]) -> Tuple[str, Path]:
     """Resolve a profile query value to (profile_name, HERMES_HOME)."""
@@ -5245,7 +4775,6 @@ def _cron_profile_home(profile: Optional[str]) -> Tuple[str, Path]:
         raise HTTPException(status_code=404, detail=f"Profile '{canon}' does not exist.")
     return canon, profiles_mod.get_profile_dir(canon)
 
-
 def _annotate_cron_job(job: Dict[str, Any], profile: str, home: Path) -> Dict[str, Any]:
     annotated = dict(job)
     annotated["profile"] = profile
@@ -5253,7 +4782,6 @@ def _annotate_cron_job(job: Dict[str, Any], profile: str, home: Path) -> Dict[st
     annotated["hermes_home"] = str(home)
     annotated["is_default_profile"] = profile == "default"
     return annotated
-
 
 def _call_cron_for_profile(profile: Optional[str], func_name: str, *args, **kwargs):
     """Run cron.jobs helpers against the selected profile's cron directory.
@@ -5286,7 +4814,6 @@ def _call_cron_for_profile(profile: Optional[str], func_name: str, *args, **kwar
         return _annotate_cron_job(result, profile_name, home)
     return result
 
-
 def _find_cron_job_profile(job_id: str) -> Optional[str]:
     for profile in _cron_profile_dicts():
         name = str(profile.get("name") or "")
@@ -5296,7 +4823,6 @@ def _find_cron_job_profile(job_id: str) -> Optional[str]:
         if any(j.get("id") == job_id or j.get("name") == job_id for j in jobs):
             return name
     return None
-
 
 @app.get("/api/cron/jobs")
 async def list_cron_jobs(profile: str = "all"):
@@ -5315,7 +4841,6 @@ async def list_cron_jobs(profile: str = "all"):
             _log.exception("Failed to list cron jobs for profile %s", name)
     return jobs
 
-
 @app.get("/api/cron/jobs/{job_id}")
 async def get_cron_job(job_id: str, profile: Optional[str] = None):
     selected = profile or _find_cron_job_profile(job_id)
@@ -5325,7 +4850,6 @@ async def get_cron_job(job_id: str, profile: Optional[str] = None):
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
     return job
-
 
 @app.post("/api/cron/jobs")
 async def create_cron_job(body: CronJobCreate, profile: str = "default"):
@@ -5341,7 +4865,6 @@ async def create_cron_job(body: CronJobCreate, profile: str = "default"):
     except Exception as e:
         _log.exception("POST /api/cron/jobs failed")
         raise HTTPException(status_code=400, detail=str(e))
-
 
 @app.get("/api/cron/delivery-targets")
 async def get_cron_delivery_targets():
@@ -5370,7 +4893,6 @@ async def get_cron_delivery_targets():
         _log.exception("GET /api/cron/delivery-targets failed")
     return {"targets": targets}
 
-
 @app.put("/api/cron/jobs/{job_id}")
 async def update_cron_job(job_id: str, body: CronJobUpdate, profile: Optional[str] = None):
     selected = profile or _find_cron_job_profile(job_id)
@@ -5384,7 +4906,6 @@ async def update_cron_job(job_id: str, body: CronJobUpdate, profile: Optional[st
         raise HTTPException(status_code=404, detail="Job not found")
     return job
 
-
 @app.post("/api/cron/jobs/{job_id}/pause")
 async def pause_cron_job(job_id: str, profile: Optional[str] = None):
     selected = profile or _find_cron_job_profile(job_id)
@@ -5394,7 +4915,6 @@ async def pause_cron_job(job_id: str, profile: Optional[str] = None):
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
     return job
-
 
 @app.post("/api/cron/jobs/{job_id}/resume")
 async def resume_cron_job(job_id: str, profile: Optional[str] = None):
@@ -5406,7 +4926,6 @@ async def resume_cron_job(job_id: str, profile: Optional[str] = None):
         raise HTTPException(status_code=404, detail="Job not found")
     return job
 
-
 @app.post("/api/cron/jobs/{job_id}/trigger")
 async def trigger_cron_job(job_id: str, profile: Optional[str] = None):
     selected = profile or _find_cron_job_profile(job_id)
@@ -5416,7 +4935,6 @@ async def trigger_cron_job(job_id: str, profile: Optional[str] = None):
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
     return job
-
 
 @app.delete("/api/cron/jobs/{job_id}")
 async def delete_cron_job(job_id: str, profile: Optional[str] = None):
@@ -5431,7 +4949,6 @@ async def delete_cron_job(job_id: str, profile: Optional[str] = None):
         raise HTTPException(status_code=404, detail="Job not found")
     return {"ok": True}
 
-
 # ---------------------------------------------------------------------------
 # MCP server endpoints — list / add / remove / test.
 #
@@ -5440,7 +4957,6 @@ async def delete_cron_job(job_id: str, profile: Optional[str] = None):
 # in stdio `env` blocks are redacted on read; the agent picks them up from
 # config.yaml at session start exactly as with CLI-added servers.
 # ---------------------------------------------------------------------------
-
 
 class MCPServerCreate(BaseModel):
     name: str
@@ -5452,7 +4968,6 @@ class MCPServerCreate(BaseModel):
     # auth: "oauth" | "header" | None
     auth: Optional[str] = None
 
-
 def _redact_mcp_env(env: Dict[str, Any]) -> Dict[str, str]:
     """Mask secret-shaped MCP env values for read responses."""
     out: Dict[str, str] = {}
@@ -5462,7 +4977,6 @@ def _redact_mcp_env(env: Dict[str, Any]) -> Dict[str, str]:
         except Exception:
             out[str(k)] = "***"
     return out
-
 
 def _mcp_server_summary(name: str, cfg: Dict[str, Any]) -> Dict[str, Any]:
     transport = "http" if cfg.get("url") else ("stdio" if cfg.get("command") else "unknown")
@@ -5479,7 +4993,6 @@ def _mcp_server_summary(name: str, cfg: Dict[str, Any]) -> Dict[str, Any]:
         "tools": cfg.get("tools"),
     }
 
-
 @app.get("/api/mcp/servers")
 async def list_mcp_servers():
     from hermes_cli.mcp_config import _get_mcp_servers
@@ -5490,7 +5003,6 @@ async def list_mcp_servers():
             _mcp_server_summary(name, cfg) for name, cfg in sorted(servers.items())
         ]
     }
-
 
 @app.post("/api/mcp/servers")
 async def add_mcp_server(body: MCPServerCreate):
@@ -5527,7 +5039,6 @@ async def add_mcp_server(body: MCPServerCreate):
 
     return _mcp_server_summary(name, server_config)
 
-
 @app.delete("/api/mcp/servers/{name}")
 async def remove_mcp_server(name: str):
     from hermes_cli.mcp_config import _remove_mcp_server
@@ -5535,7 +5046,6 @@ async def remove_mcp_server(name: str):
     if not _remove_mcp_server(name):
         raise HTTPException(status_code=404, detail=f"Server '{name}' not found")
     return {"ok": True}
-
 
 @app.post("/api/mcp/servers/{name}/test")
 async def test_mcp_server(name: str):
@@ -5561,10 +5071,8 @@ async def test_mcp_server(name: str):
         "tools": [{"name": t, "description": d} for t, d in tools],
     }
 
-
 class MCPEnabledToggle(BaseModel):
     enabled: bool
-
 
 @app.put("/api/mcp/servers/{name}/enabled")
 async def set_mcp_server_enabled(name: str, body: MCPEnabledToggle):
@@ -5583,7 +5091,6 @@ async def set_mcp_server_enabled(name: str, body: MCPEnabledToggle):
     servers[name]["enabled"] = bool(body.enabled)
     save_config(cfg)
     return {"ok": True, "name": name, "enabled": bool(body.enabled)}
-
 
 @app.get("/api/mcp/catalog")
 async def list_mcp_catalog():
@@ -5632,13 +5139,11 @@ async def list_mcp_catalog():
 
     return {"entries": entries, "diagnostics": diagnostics}
 
-
 class MCPCatalogInstall(BaseModel):
     name: str
     # env: KEY=VALUE map for catalog entries that declare required env vars.
     env: Dict[str, str] = {}
     enable: bool = True
-
 
 @app.post("/api/mcp/catalog/install")
 async def install_mcp_catalog_entry(body: MCPCatalogInstall):
@@ -5680,10 +5185,8 @@ async def install_mcp_catalog_entry(body: MCPCatalogInstall):
         raise HTTPException(status_code=400, detail=str(exc))
     return {"ok": True, "name": name, "background": False}
 
-
 # Register the mcp-install action log so /api/actions/mcp-install/status works.
 _ACTION_LOG_FILES.setdefault("mcp-install", "action-mcp-install.log")
-
 
 # ---------------------------------------------------------------------------
 # Pairing endpoints — approve / revoke / list messaging pairing codes.
@@ -5692,22 +5195,18 @@ _ACTION_LOG_FILES.setdefault("mcp-install", "action-mcp-install.log")
 # without shell access.  Wraps gateway.pairing.PairingStore directly.
 # ---------------------------------------------------------------------------
 
-
 class PairingApprove(BaseModel):
     platform: str
     code: str
-
 
 class PairingRevoke(BaseModel):
     platform: str
     user_id: str
 
-
 def _pairing_store():
     from gateway.pairing import PairingStore
 
     return PairingStore()
-
 
 @app.get("/api/pairing")
 async def list_pairing():
@@ -5716,7 +5215,6 @@ async def list_pairing():
         "pending": store.list_pending(),
         "approved": store.list_approved(),
     }
-
 
 @app.post("/api/pairing/approve")
 async def approve_pairing(body: PairingApprove):
@@ -5739,7 +5237,6 @@ async def approve_pairing(body: PairingApprove):
         detail=f"Code '{code}' not found or expired for platform '{platform}'.",
     )
 
-
 @app.post("/api/pairing/revoke")
 async def revoke_pairing(body: PairingRevoke):
     store = _pairing_store()
@@ -5753,13 +5250,11 @@ async def revoke_pairing(body: PairingRevoke):
         detail=f"User {body.user_id} not found in approved list for {platform}.",
     )
 
-
 @app.post("/api/pairing/clear-pending")
 async def clear_pending_pairing():
     store = _pairing_store()
     count = store.clear_pending()
     return {"ok": True, "cleared": count}
-
 
 # ---------------------------------------------------------------------------
 # Webhook subscription endpoints — list / subscribe / remove.
@@ -5768,7 +5263,6 @@ async def clear_pending_pairing():
 # adapter hot-reloads it without a gateway restart.  Per-route HMAC secrets
 # are redacted on read and surfaced once on create.
 # ---------------------------------------------------------------------------
-
 
 class WebhookCreate(BaseModel):
     name: str
@@ -5781,7 +5275,6 @@ class WebhookCreate(BaseModel):
     deliver_chat_id: Optional[str] = None
     # secret: omit to auto-generate
     secret: Optional[str] = None
-
 
 def _webhook_route_summary(name: str, route: Dict[str, Any], base_url: str) -> Dict[str, Any]:
     return {
@@ -5800,7 +5293,6 @@ def _webhook_route_summary(name: str, route: Dict[str, Any], base_url: str) -> D
         "enabled": route.get("enabled", True) is not False,
     }
 
-
 @app.get("/api/webhooks")
 async def list_webhooks():
     import hermes_cli.webhook as wh
@@ -5815,7 +5307,6 @@ async def list_webhooks():
             for name, route in subs.items()
         ],
     }
-
 
 @app.post("/api/webhooks")
 async def create_webhook(body: WebhookCreate):
@@ -5868,7 +5359,6 @@ async def create_webhook(body: WebhookCreate):
     summary["secret"] = secret
     return summary
 
-
 @app.delete("/api/webhooks/{name}")
 async def delete_webhook(name: str):
     import hermes_cli.webhook as wh
@@ -5881,10 +5371,8 @@ async def delete_webhook(name: str):
     wh._save_subscriptions(subs)
     return {"ok": True}
 
-
 class WebhookEnabledToggle(BaseModel):
     enabled: bool
-
 
 @app.put("/api/webhooks/{name}/enabled")
 async def set_webhook_enabled(name: str, body: WebhookEnabledToggle):
@@ -5905,7 +5393,6 @@ async def set_webhook_enabled(name: str, body: WebhookEnabledToggle):
     wh._save_subscriptions(subs)
     return {"ok": True, "name": key, "enabled": bool(body.enabled)}
 
-
 # ---------------------------------------------------------------------------
 # Gateway lifecycle endpoints — start / stop.
 #
@@ -5914,7 +5401,6 @@ async def set_webhook_enabled(name: str, body: WebhookEnabledToggle):
 # spawn the real `hermes gateway <verb>` so behaviour matches the CLI exactly.
 # Status is already surfaced by /api/status (gateway_running/state/platforms).
 # ---------------------------------------------------------------------------
-
 
 @app.post("/api/gateway/start")
 async def start_gateway():
@@ -5925,7 +5411,6 @@ async def start_gateway():
         raise HTTPException(status_code=500, detail=f"Failed to start gateway: {exc}")
     return {"ok": True, "pid": proc.pid, "name": "gateway-start"}
 
-
 @app.post("/api/gateway/stop")
 async def stop_gateway():
     try:
@@ -5935,27 +5420,22 @@ async def stop_gateway():
         raise HTTPException(status_code=500, detail=f"Failed to stop gateway: {exc}")
     return {"ok": True, "pid": proc.pid, "name": "gateway-stop"}
 
-
 # ---------------------------------------------------------------------------
 # Credential pool has been removed in server deployment.
 # These endpoints return empty stubs for API compatibility.
 # ---------------------------------------------------------------------------
 
-
 @app.get("/api/credentials/pool")
 async def list_credential_pool():
     return {"providers": []}
-
 
 @app.post("/api/credentials/pool")
 async def add_credential_pool_entry():
     raise HTTPException(status_code=410, detail="Credential pool is not available in server deployment")
 
-
 @app.delete("/api/credentials/pool/{provider}/{index}")
 async def remove_credential_pool_entry(provider: str, index: int):
     raise HTTPException(status_code=410, detail="Credential pool is not available in server deployment")
-
 
 # ---------------------------------------------------------------------------
 # Memory provider endpoints — status / list providers / select / disable / reset.
@@ -5967,16 +5447,13 @@ async def remove_credential_pool_entry(provider: str, index: int):
 # built-in memory files.
 # ---------------------------------------------------------------------------
 
-
 class MemoryProviderSelect(BaseModel):
     # "" or "built-in" disables the external provider (built-in only).
     provider: str
 
-
 class MemoryReset(BaseModel):
     # "all" | "memory" | "user"
     target: str = "all"
-
 
 @app.get("/api/memory")
 async def get_memory_status():
@@ -5989,7 +5466,7 @@ async def get_memory_status():
 
     providers = []
     try:
-        for name, description, configured in discover_memory_providers():
+        for name, description, configured in []:  # memory providers removed
             providers.append({
                 "name": name,
                 "description": description,
@@ -6011,7 +5488,6 @@ async def get_memory_status():
         "builtin_files": files,
     }
 
-
 @app.put("/api/memory/provider")
 async def set_memory_provider(body: MemoryProviderSelect):
     provider = (body.provider or "").strip()
@@ -6020,7 +5496,7 @@ async def set_memory_provider(body: MemoryProviderSelect):
 
     if provider:
         
-        valid = {name for name, _d, _c in discover_memory_providers()}
+        valid = set()  # memory providers removed
         if provider not in valid:
             raise HTTPException(
                 status_code=400,
@@ -6033,7 +5509,6 @@ async def set_memory_provider(body: MemoryProviderSelect):
     cfg["memory"]["provider"] = provider
     save_config(cfg)
     return {"ok": True, "active": provider}
-
 
 @app.post("/api/memory/reset")
 async def reset_memory(body: MemoryReset):
@@ -6058,7 +5533,6 @@ async def reset_memory(body: MemoryReset):
                 raise HTTPException(status_code=500, detail=f"Could not delete {fname}: {exc}")
     return {"ok": True, "deleted": deleted}
 
-
 # ---------------------------------------------------------------------------
 # Operations endpoints — doctor / security audit / backup / import /
 # checkpoints / hooks.
@@ -6071,7 +5545,6 @@ async def reset_memory(body: MemoryReset):
 # directly.
 # ---------------------------------------------------------------------------
 
-
 @app.post("/api/ops/doctor")
 async def run_doctor():
     try:
@@ -6080,7 +5553,6 @@ async def run_doctor():
         _log.exception("Failed to spawn doctor")
         raise HTTPException(status_code=500, detail=f"Failed to run doctor: {exc}")
     return {"ok": True, "pid": proc.pid, "name": "doctor"}
-
 
 @app.post("/api/ops/security-audit")
 async def run_security_audit():
@@ -6091,11 +5563,9 @@ async def run_security_audit():
         raise HTTPException(status_code=500, detail=f"Failed to run security audit: {exc}")
     return {"ok": True, "pid": proc.pid, "name": "security-audit"}
 
-
 class BackupRequest(BaseModel):
     # Optional output path; defaults to a timestamped zip in the home dir.
     output: Optional[str] = None
-
 
 @app.post("/api/ops/backup")
 async def run_backup(body: BackupRequest):
@@ -6109,10 +5579,8 @@ async def run_backup(body: BackupRequest):
         raise HTTPException(status_code=500, detail=f"Failed to run backup: {exc}")
     return {"ok": True, "pid": proc.pid, "name": "backup"}
 
-
 class ImportRequest(BaseModel):
     archive: str
-
 
 @app.post("/api/ops/import")
 async def run_import(body: ImportRequest):
@@ -6128,7 +5596,6 @@ async def run_import(body: ImportRequest):
         raise HTTPException(status_code=500, detail=f"Failed to run import: {exc}")
     return {"ok": True, "pid": proc.pid, "name": "import"}
 
-
 @app.get("/api/ops/hooks")
 async def list_hooks():
     """List configured shell hooks from config.yaml with consent + health.
@@ -6141,7 +5608,7 @@ async def list_hooks():
     from agent import shell_hooks
 
     try:
-                valid_events = sorted(VALID_HOOKS)
+                valid_events = []  # VALID_HOOKS removed
     except Exception:
         valid_events = []
 
@@ -6175,7 +5642,6 @@ async def list_hooks():
 
     return {"hooks": out, "valid_events": valid_events}
 
-
 class HookCreate(BaseModel):
     event: str
     command: str
@@ -6185,7 +5651,6 @@ class HookCreate(BaseModel):
     # authenticated dashboard is giving consent). Without it the hook is
     # configured but won't fire until approved.
     approve: bool = True
-
 
 @app.post("/api/ops/hooks")
 async def create_hook(body: HookCreate):
@@ -6231,11 +5696,9 @@ async def create_hook(body: HookCreate):
 
     return {"ok": True, "event": event, "command": command, "approved": approved}
 
-
 class HookDelete(BaseModel):
     event: str
     command: str
-
 
 @app.delete("/api/ops/hooks")
 async def delete_hook(body: HookDelete):
@@ -6273,7 +5736,6 @@ async def delete_hook(body: HookDelete):
         raise HTTPException(status_code=404, detail="No matching hook found")
     return {"ok": True}
 
-
 @app.get("/api/ops/checkpoints")
 async def list_checkpoints():
     """List the /rollback shadow store checkpoints (read-only)."""
@@ -6305,7 +5767,6 @@ async def list_checkpoints():
             })
     return {"sessions": sessions, "total_bytes": total_bytes}
 
-
 @app.post("/api/ops/checkpoints/prune")
 async def prune_checkpoints():
     try:
@@ -6315,12 +5776,9 @@ async def prune_checkpoints():
         raise HTTPException(status_code=500, detail=f"Failed to prune checkpoints: {exc}")
     return {"ok": True, "pid": proc.pid, "name": "checkpoints-prune"}
 
-
-
 # ---------------------------------------------------------------------------
 # Profile management endpoints (minimal — list/create/rename/delete + SOUL.md)
 # ---------------------------------------------------------------------------
-
 
 class ProfileCreate(BaseModel):
     name: str
@@ -6336,38 +5794,30 @@ class ProfileCreate(BaseModel):
     provider: Optional[str] = None
     model: Optional[str] = None
 
-
 class ProfileRename(BaseModel):
     new_name: str
-
 
 class ProfileSoulUpdate(BaseModel):
     content: str
 
-
 class ProfileActiveUpdate(BaseModel):
     name: str
 
-
 class ProfileDescriptionUpdate(BaseModel):
     description: str = ""
-
 
 class ProfileModelUpdate(BaseModel):
     provider: str
     model: str
 
-
 class ProfileDescribeAuto(BaseModel):
     overwrite: bool = False
-
 
 def _profile_attr(info, name: str, default: Any = None) -> Any:
     try:
         return getattr(info, name)
     except Exception:
         return default
-
 
 def _profile_to_dict(info) -> Dict[str, Any]:
     return {
@@ -6386,7 +5836,6 @@ def _profile_to_dict(info) -> Dict[str, Any]:
         "distribution_source": _profile_attr(info, "distribution_source"),
         "has_alias": _profile_attr(info, "alias_path") is not None,
     }
-
 
 def _fallback_profile_dicts(profiles_mod) -> List[Dict[str, Any]]:
     def _safe(callable_, default):
@@ -6441,7 +5890,6 @@ def _fallback_profile_dicts(profiles_mod) -> List[Dict[str, Any]]:
 
     return profiles
 
-
 def _resolve_profile_dir(name: str) -> Path:
     """Validate ``name`` and resolve to its directory or raise an HTTPException."""
     from hermes_cli import profiles as profiles_mod
@@ -6453,12 +5901,10 @@ def _resolve_profile_dir(name: str) -> Path:
         raise HTTPException(status_code=404, detail=f"Profile '{name}' does not exist.")
     return profiles_mod.get_profile_dir(name)
 
-
 def _profile_setup_command(name: str) -> str:
     """Return the shell command used to configure a profile in the CLI."""
     _resolve_profile_dir(name)
     return "hermes setup" if name == "default" else f"{name} setup"
-
 
 def _write_profile_model(profile_dir: Path, provider: str, model: str) -> None:
     """Write the main model assignment into a specific profile's config.yaml.
@@ -6479,7 +5925,6 @@ def _write_profile_model(profile_dir: Path, provider: str, model: str) -> None:
     finally:
         reset_hermes_home_override(token)
 
-
 @app.get("/api/profiles")
 async def list_profiles_endpoint():
     from hermes_cli import profiles as profiles_mod
@@ -6488,7 +5933,6 @@ async def list_profiles_endpoint():
     except Exception:
         _log.exception("GET /api/profiles failed; falling back to profile directory scan")
         return {"profiles": _fallback_profile_dicts(profiles_mod)}
-
 
 @app.post("/api/profiles")
 async def create_profile_endpoint(body: ProfileCreate):
@@ -6548,7 +5992,6 @@ async def create_profile_endpoint(body: ProfileCreate):
 
     return {"ok": True, "name": body.name, "path": str(path), "model_set": model_set}
 
-
 @app.get("/api/profiles/active")
 async def get_active_profile_endpoint():
     """Return the sticky active profile and the profile this dashboard
@@ -6569,7 +6012,6 @@ async def get_active_profile_endpoint():
         current = "default"
     return {"active": active, "current": current}
 
-
 @app.post("/api/profiles/active")
 async def set_active_profile_endpoint(body: ProfileActiveUpdate):
     """Set the sticky active profile (mirrors ``hermes profile use``).
@@ -6589,11 +6031,9 @@ async def set_active_profile_endpoint(body: ProfileActiveUpdate):
         raise HTTPException(status_code=500, detail=str(e))
     return {"ok": True, "active": profiles_mod.normalize_profile_name(body.name)}
 
-
 @app.get("/api/profiles/{name}/setup-command")
 async def get_profile_setup_command(name: str):
     return {"command": _profile_setup_command(name)}
-
 
 @app.post("/api/profiles/{name}/open-terminal")
 async def open_profile_terminal_endpoint(name: str):
@@ -6648,7 +6088,6 @@ async def open_profile_terminal_endpoint(name: str):
         raise HTTPException(status_code=500, detail=str(e))
     return {"ok": True, "command": command}
 
-
 @app.patch("/api/profiles/{name}")
 async def rename_profile_endpoint(name: str, body: ProfileRename):
     from hermes_cli import profiles as profiles_mod
@@ -6662,7 +6101,6 @@ async def rename_profile_endpoint(name: str, body: ProfileRename):
         _log.exception("PATCH /api/profiles/%s failed", name)
         raise HTTPException(status_code=500, detail=str(e))
     return {"ok": True, "name": body.new_name, "path": str(path)}
-
 
 @app.delete("/api/profiles/{name}")
 async def delete_profile_endpoint(name: str):
@@ -6681,7 +6119,6 @@ async def delete_profile_endpoint(name: str):
         raise HTTPException(status_code=500, detail=str(e))
     return {"ok": True, "path": str(path)}
 
-
 @app.get("/api/profiles/{name}/soul")
 async def get_profile_soul(name: str):
     soul_path = _resolve_profile_dir(name) / "SOUL.md"
@@ -6692,7 +6129,6 @@ async def get_profile_soul(name: str):
             raise HTTPException(status_code=500, detail=f"Could not read SOUL.md: {e}")
     return {"content": "", "exists": False}
 
-
 @app.put("/api/profiles/{name}/soul")
 async def update_profile_soul(name: str, body: ProfileSoulUpdate):
     soul_path = _resolve_profile_dir(name) / "SOUL.md"
@@ -6702,7 +6138,6 @@ async def update_profile_soul(name: str, body: ProfileSoulUpdate):
         _log.exception("PUT /api/profiles/%s/soul failed", name)
         raise HTTPException(status_code=500, detail=f"Could not write SOUL.md: {e}")
     return {"ok": True}
-
 
 @app.put("/api/profiles/{name}/description")
 async def update_profile_description_endpoint(name: str, body: ProfileDescriptionUpdate):
@@ -6726,7 +6161,6 @@ async def update_profile_description_endpoint(name: str, body: ProfileDescriptio
         raise HTTPException(status_code=500, detail=str(e))
     return {"ok": True, "description": text, "description_auto": False}
 
-
 @app.put("/api/profiles/{name}/model")
 async def update_profile_model_endpoint(name: str, body: ProfileModelUpdate):
     """Set the main model (``model.default`` + ``model.provider``) for a
@@ -6745,7 +6179,6 @@ async def update_profile_model_endpoint(name: str, body: ProfileModelUpdate):
         _log.exception("PUT /api/profiles/%s/model failed", name)
         raise HTTPException(status_code=500, detail=str(e))
     return {"ok": True, "provider": provider, "model": model}
-
 
 @app.post("/api/profiles/{name}/describe-auto")
 async def describe_profile_auto_endpoint(name: str, body: ProfileDescribeAuto):
@@ -6774,12 +6207,9 @@ async def describe_profile_auto_endpoint(name: str, body: ProfileDescribeAuto):
         "description_auto": bool(outcome.ok),
     }
 
-
 # ---------------------------------------------------------------------------
 # Skills & Tools endpoints
 # ---------------------------------------------------------------------------
-
-
 
 @app.get("/api/tools/toolsets")
 async def get_toolsets():
@@ -6815,10 +6245,8 @@ async def get_toolsets():
         })
     return result
 
-
 class ToolsetToggle(BaseModel):
     enabled: bool
-
 
 @app.put("/api/tools/toolsets/{name}")
 async def toggle_toolset(name: str, body: ToolsetToggle):
@@ -6848,7 +6276,6 @@ async def toggle_toolset(name: str, body: ToolsetToggle):
         enabled.discard(name)
     _save_platform_tools(config, "cli", enabled)
     return {"ok": True, "name": name, "enabled": body.enabled}
-
 
 @app.get("/api/tools/toolsets/{name}/config")
 async def get_toolset_config(name: str):
@@ -6911,10 +6338,8 @@ async def get_toolset_config(name: str):
         "active_provider": active_provider,
     }
 
-
 class ToolsetProviderSelect(BaseModel):
     provider: str
-
 
 @app.put("/api/tools/toolsets/{name}/provider")
 async def select_toolset_provider(name: str, body: ToolsetProviderSelect):
@@ -6943,15 +6368,12 @@ async def select_toolset_provider(name: str, body: ToolsetProviderSelect):
     save_config(config)
     return {"ok": True, "name": name, "provider": body.provider}
 
-
 # ---------------------------------------------------------------------------
 # Raw YAML config endpoint
 # ---------------------------------------------------------------------------
 
-
 class RawConfigUpdate(BaseModel):
     yaml_text: str
-
 
 @app.get("/api/config/raw")
 async def get_config_raw():
@@ -6959,7 +6381,6 @@ async def get_config_raw():
     if not path.exists():
         return {"yaml": ""}
     return {"yaml": path.read_text(encoding="utf-8")}
-
 
 @app.put("/api/config/raw")
 async def update_config_raw(body: RawConfigUpdate):
@@ -6972,11 +6393,9 @@ async def update_config_raw(body: RawConfigUpdate):
     except yaml.YAMLError as e:
         raise HTTPException(status_code=400, detail=f"Invalid YAML: {e}")
 
-
 # ---------------------------------------------------------------------------
 # Token / cost analytics endpoint
 # ---------------------------------------------------------------------------
-
 
 @app.get("/api/analytics/usage")
 async def get_usage_analytics(days: int = 30):
@@ -7045,7 +6464,6 @@ async def get_usage_analytics(days: int = 30):
         }
     finally:
         db.close()
-
 
 @app.get("/api/analytics/models")
 async def get_models_analytics(days: int = 30):
@@ -7139,7 +6557,6 @@ async def get_models_analytics(days: int = 30):
     finally:
         db.close()
 
-
 # ---------------------------------------------------------------------------
 # /api/pty — PTY-over-WebSocket bridge for the dashboard "Chat" tab.
 #
@@ -7176,7 +6593,6 @@ _VALID_CHANNEL_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 # loopback so tests don't need to rewrite request scope.
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost", "testclient"})
 
-
 def _ws_client_reason(ws: "WebSocket") -> Optional[str]:
     """Return a rejection reason for the client IP, or None when allowed.
 
@@ -7197,7 +6613,6 @@ def _ws_client_reason(ws: "WebSocket") -> Optional[str]:
     if client_host in _LOOPBACK_HOSTS:
         return None
     return f"peer_not_loopback peer={client_host} bound={bound_host or '?'}"
-
 
 def _ws_client_is_allowed(ws: "WebSocket") -> bool:
     """Check if the WebSocket client IP is acceptable.
@@ -7238,7 +6653,6 @@ def _ws_client_is_allowed(ws: "WebSocket") -> bool:
         return True
     return client_host in _LOOPBACK_HOSTS
 
-
 def _ws_host_origin_reason(ws: "WebSocket") -> Optional[str]:
     """Return a Host/Origin rejection reason, or None when allowed.
 
@@ -7272,7 +6686,6 @@ def _ws_host_origin_reason(ws: "WebSocket") -> Optional[str]:
         return f"origin_mismatch origin={origin} bound={bound_host}"
     return None
 
-
 def _ws_host_origin_is_allowed(ws: "WebSocket") -> bool:
     """Apply the dashboard Host/Origin guard to WebSocket upgrades.
 
@@ -7284,16 +6697,13 @@ def _ws_host_origin_is_allowed(ws: "WebSocket") -> bool:
     """
     return _ws_host_origin_reason(ws) is None
 
-
 def _ws_request_reason(ws: "WebSocket") -> Optional[str]:
     """First Host/Origin or peer-IP rejection reason, or None when allowed."""
     return _ws_host_origin_reason(ws) or _ws_client_reason(ws)
 
-
 def _ws_request_is_allowed(ws: "WebSocket") -> bool:
     """Return True when the WebSocket upgrade matches dashboard boundaries."""
     return _ws_host_origin_is_allowed(ws) and _ws_client_is_allowed(ws)
-
 
 def _ws_auth_mode() -> str:
     """Short label for the active WS auth mode — logged on every connection."""
@@ -7303,7 +6713,6 @@ def _ws_auth_mode() -> str:
     if bound_host and bound_host not in _LOOPBACK_HOSTS:
         return "insecure"
     return "loopback"
-
 
 def _ws_auth_reason(ws: "WebSocket") -> tuple[Optional[str], str]:
     """Validate WS-upgrade auth; return ``(reason, credential)``.
@@ -7388,7 +6797,6 @@ def _ws_auth_reason(ws: "WebSocket") -> tuple[Optional[str], str]:
         return None, "token"
     return "token_mismatch", "token"
 
-
 def _ws_auth_ok(ws: "WebSocket") -> bool:
     """True when the WS-upgrade credential is accepted. See _ws_auth_reason."""
     return _ws_auth_reason(ws)[0] is None
@@ -7398,7 +6806,6 @@ def _ws_auth_ok(ws: "WebSocket") -> bool:
 # the chat tab generates on mount; entries auto-evict when the last subscriber
 # drops AND the publisher has disconnected.
 # (State is initialised in _lifespan on app startup — see above.)
-
 
 def _resolve_chat_argv(
     resume: Optional[str] = None,
@@ -7451,7 +6858,6 @@ def _resolve_chat_argv(
 
     return list(argv), str(cwd) if cwd else None, env
 
-
 def _build_gateway_ws_url() -> Optional[str]:
     """ws:// URL the PTY child should attach to for JSON-RPC gateway traffic.
 
@@ -7483,7 +6889,6 @@ def _build_gateway_ws_url() -> Optional[str]:
         qs = urllib.parse.urlencode({"token": _SESSION_TOKEN})
 
     return f"ws://{netloc}/api/ws?{qs}"
-
 
 def _build_sidecar_url(channel: str) -> Optional[str]:
     """ws:// URL the PTY child should publish events to, or None when unbound.
@@ -7520,7 +6925,6 @@ def _build_sidecar_url(channel: str) -> Optional[str]:
 
     return f"ws://{netloc}/api/pub?{qs}"
 
-
 async def _broadcast_event(app: Any, channel: str, payload: str) -> None:
     """Fan out one publisher frame to every subscriber on `channel`."""
     event_channels, event_lock = _get_event_state(app)
@@ -7535,13 +6939,11 @@ async def _broadcast_event(app: Any, channel: str, payload: str) -> None:
             # will remove it from the registry on its next iteration.
             _log.warning("broadcast send failed for subscriber on %s", channel, exc_info=True)
 
-
 def _channel_or_close_code(ws: WebSocket) -> Optional[str]:
     """Return the channel id from the query string or None if invalid."""
     channel = ws.query_params.get("channel", "")
 
     return channel if _VALID_CHANNEL_RE.match(channel) else None
-
 
 def _ws_close_reason(text: str) -> str:
     """Clamp a WS close reason to the protocol's 123-byte UTF-8 limit.
@@ -7554,7 +6956,6 @@ def _ws_close_reason(text: str) -> str:
     if len(encoded) <= 123:
         return text
     return encoded[:120].decode("utf-8", "ignore") + "..."
-
 
 @app.websocket("/api/pty")
 async def pty_ws(ws: WebSocket) -> None:
@@ -7620,7 +7021,6 @@ async def pty_ws(ws: WebSocket) -> None:
         await ws.close(code=1011)
         return
 
-
     try:
         bridge = PtyBridge.spawn(argv, cwd=cwd, env=env)
     except PtyUnavailableError as exc:
@@ -7685,7 +7085,6 @@ async def pty_ws(ws: WebSocket) -> None:
             pass
         bridge.close()
 
-
 # ---------------------------------------------------------------------------
 # /api/ws — JSON-RPC WebSocket sidecar for the dashboard "Chat" tab.
 #
@@ -7695,7 +7094,6 @@ async def pty_ws(ws: WebSocket) -> None:
 # already paints. Both transports bind to the same session id when one is
 # active, so a tool.start emitted by the agent fans out to both sinks.
 # ---------------------------------------------------------------------------
-
 
 @app.websocket("/api/ws")
 async def gateway_ws(ws: WebSocket) -> None:
@@ -7714,7 +7112,6 @@ async def gateway_ws(ws: WebSocket) -> None:
     # tui_gateway not available in server deployment
     await ws.close(code=4403)
 
-
 # ---------------------------------------------------------------------------
 # /api/pub + /api/events — chat-tab event broadcast.
 #
@@ -7725,7 +7122,6 @@ async def gateway_ws(ws: WebSocket) -> None:
 # gives the React sidebar its tool-call feed without breaking the PTY
 # child's stdio handshake with Ink.
 # ---------------------------------------------------------------------------
-
 
 @app.websocket("/api/pub")
 async def pub_ws(ws: WebSocket) -> None:
@@ -7753,7 +7149,6 @@ async def pub_ws(ws: WebSocket) -> None:
             await _broadcast_event(ws.app, channel, await ws.receive_text())
     except WebSocketDisconnect:
         pass
-
 
 @app.websocket("/api/events")
 async def events_ws(ws: WebSocket) -> None:
@@ -7798,7 +7193,6 @@ async def events_ws(ws: WebSocket) -> None:
                 if not subs:
                     event_channels.pop(channel, None)
 
-
 def _normalise_prefix(raw: Optional[str]) -> str:
     """Normalise an X-Forwarded-Prefix header value.
 
@@ -7809,7 +7203,6 @@ def _normalise_prefix(raw: Optional[str]) -> str:
     """
     from hermes_cli.dashboard_auth.prefix import normalise_prefix
     return normalise_prefix(raw)
-
 
 def mount_spa(application: FastAPI):
     """Mount the built SPA. Falls back to index.html for client-side routing.
@@ -7943,7 +7336,6 @@ def mount_spa(application: FastAPI):
             )
         return JSONResponse({"detail": f"Not found: /{full_path}"}, status_code=404)
 
-
 # ---------------------------------------------------------------------------
 # Dashboard theme endpoints
 # ---------------------------------------------------------------------------
@@ -7960,7 +7352,6 @@ _BUILTIN_DASHBOARD_THEMES = [
     {"name": "cyberpunk", "label": "Cyberpunk",      "description": "Neon green on black — matrix terminal"},
     {"name": "rose",      "label": "Rosé",           "description": "Soft pink and warm ivory — easy on the eyes"},
 ]
-
 
 def _parse_theme_layer(value: Any, default_hex: str, default_alpha: float = 1.0) -> Optional[Dict[str, Any]]:
     """Normalise a theme layer spec from YAML into `{hex, alpha}` form.
@@ -7984,7 +7375,6 @@ def _parse_theme_layer(value: Any, default_hex: str, default_alpha: float = 1.0)
             alpha_f = default_alpha
         return {"hex": hex_val, "alpha": max(0.0, min(1.0, alpha_f))}
     return None
-
 
 _THEME_DEFAULT_TYPOGRAPHY: Dict[str, str] = {
     "fontSans": 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
@@ -8029,7 +7419,6 @@ _THEME_LAYOUT_VARIANTS = {"standard", "cockpit", "tiled"}
 # the response payload or the <style> tag.  32 KiB is plenty for every
 # practical reskin (the Strike Freedom demo is ~2 KiB).
 _THEME_CUSTOM_CSS_MAX = 32 * 1024
-
 
 def _normalise_theme_definition(data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     """Normalise a user theme YAML into the wire format `ThemeProvider`
@@ -8175,7 +7564,6 @@ def _normalise_theme_definition(data: Dict[str, Any]) -> Optional[Dict[str, Any]
         result["componentStyles"] = component_styles
     return result
 
-
 def _discover_user_themes() -> list:
     """Scan ~/.hermes/dashboard-themes/*.yaml for user-created themes.
 
@@ -8196,7 +7584,6 @@ def _discover_user_themes() -> list:
         if normalised is not None:
             result.append(normalised)
     return result
-
 
 @app.get("/api/dashboard/themes")
 async def get_dashboard_themes():
@@ -8228,10 +7615,8 @@ async def get_dashboard_themes():
         seen.add(t["name"])
     return {"themes": themes, "active": active}
 
-
 class ThemeSetBody(BaseModel):
     name: str
-
 
 @app.put("/api/dashboard/theme")
 async def set_dashboard_theme(body: ThemeSetBody):
@@ -8242,7 +7627,6 @@ async def set_dashboard_theme(body: ThemeSetBody):
     config["dashboard"]["theme"] = body.name
     save_config(config)
     return {"ok": True, "theme": body.name}
-
 
 # ---------------------------------------------------------------------------
 # Dashboard plugin system
@@ -8284,15 +7668,12 @@ def _safe_plugin_api_relpath(api_field: Any, *, dashboard_dir: Path) -> Optional
         return None
     return api_field
 
-
 def _discover_dashboard_plugins() -> list:
     """Scan plugins/*/dashboard/manifest.json for dashboard extensions."""
     return []
 
-
 # Cache discovered plugins per-process (refresh on explicit re-scan).
 _dashboard_plugins_cache: Optional[list] = None
-
 
 def _get_dashboard_plugins(force_rescan: bool = False) -> list:
     global _dashboard_plugins_cache
@@ -8302,7 +7683,6 @@ def _get_dashboard_plugins(force_rescan: bool = False) -> list:
         if any(not Path(p["_dir"]).is_dir() for p in _dashboard_plugins_cache):
             _dashboard_plugins_cache = _discover_dashboard_plugins()
     return _dashboard_plugins_cache
-
 
 @app.get("/api/dashboard/plugins")
 async def get_dashboard_plugins():
@@ -8318,23 +7698,19 @@ async def get_dashboard_plugins():
         if p["name"] not in hidden
     ]
 
-
 @app.get("/api/dashboard/plugins/rescan")
 async def rescan_dashboard_plugins():
     """Force re-scan of dashboard plugins."""
     plugins = _get_dashboard_plugins(force_rescan=True)
     return {"ok": True, "count": len(plugins)}
 
-
 class _AgentPluginInstallBody(BaseModel):
     identifier: str
     force: bool = False
     enable: bool = True
 
-
 def _strip_dashboard_manifest(p: Dict[str, Any]) -> Dict[str, Any]:
     return {k: v for k, v in p.items() if not k.startswith("_")}
-
 
 def _merged_plugins_hub() -> Dict[str, Any]:
     """Agent discovery + dashboard manifests + optional provider picker metadata."""
@@ -8349,7 +7725,6 @@ def _merged_plugins_hub() -> Dict[str, Any]:
         },
     }
 
-
 @app.get("/api/dashboard/plugins/hub")
 async def get_plugins_hub(request: Request):
     """Unified agent plugins + dashboard extension metadata (session protected)."""
@@ -8360,16 +7735,11 @@ async def get_plugins_hub(request: Request):
         _log.warning("plugins/hub failed: %s", exc)
         raise HTTPException(status_code=500, detail="Failed to build plugins hub.") from exc
 
-
 @app.post("/api/dashboard/agent-plugins/install")
 async def post_agent_plugin_install(request: Request, body: _AgentPluginInstallBody):
     _require_token(request)
     
-    result = dashboard_install_plugin(
-        body.identifier.strip(),
-        force=body.force,
-        enable=body.enable,
-    )
+    result = {"ok": False, "error": "Plugin system removed"}
     if not result.get("ok"):
         raise HTTPException(
             status_code=400,
@@ -8380,7 +7750,6 @@ async def post_agent_plugin_install(request: Request, body: _AgentPluginInstallB
     result.pop("after_install_path", None)
     return result
 
-
 def _validate_plugin_name(name: str) -> str:
     """Reject path-traversal attempts in plugin name URL parameters."""
     name = name.strip("/")
@@ -8388,72 +7757,64 @@ def _validate_plugin_name(name: str) -> str:
         raise HTTPException(status_code=400, detail="Invalid plugin name.")
     return name
 
-
 @app.post("/api/dashboard/agent-plugins/{name:path}/enable")
 async def post_agent_plugin_enable(request: Request, name: str):
     _require_token(request)
     name = _validate_plugin_name(name)
     
-    result = dashboard_set_agent_plugin_enabled(name, enabled=True)
+    result = {"ok": False, "error": "Plugin system removed"}
     if not result.get("ok"):
         raise HTTPException(status_code=400, detail=result.get("error") or "Enable failed.")
     return result
-
 
 @app.post("/api/dashboard/agent-plugins/{name:path}/disable")
 async def post_agent_plugin_disable(request: Request, name: str):
     _require_token(request)
     name = _validate_plugin_name(name)
     
-    result = dashboard_set_agent_plugin_enabled(name, enabled=False)
+    result = {"ok": False, "error": "Plugin system removed"}
     if not result.get("ok"):
         raise HTTPException(status_code=400, detail=result.get("error") or "Disable failed.")
     return result
-
 
 @app.post("/api/dashboard/agent-plugins/{name:path}/update")
 async def post_agent_plugin_update(request: Request, name: str):
     _require_token(request)
     name = _validate_plugin_name(name)
     
-    result = dashboard_update_user_plugin(name)
+    result = {"ok": False, "error": "Plugin system removed"}
     if not result.get("ok"):
         raise HTTPException(status_code=400, detail=result.get("error") or "Update failed.")
     _get_dashboard_plugins(force_rescan=True)
     return result
-
 
 @app.delete("/api/dashboard/agent-plugins/{name:path}")
 async def delete_agent_plugin(request: Request, name: str):
     _require_token(request)
     name = _validate_plugin_name(name)
     
-    result = dashboard_remove_user_plugin(name)
+    result = {"ok": False, "error": "Plugin system removed"}
     if not result.get("ok"):
         raise HTTPException(status_code=400, detail=result.get("error") or "Remove failed.")
     _get_dashboard_plugins(force_rescan=True)
     return result
 
-
 class _PluginProvidersPutBody(BaseModel):
     memory_provider: Optional[str] = None
     context_engine: Optional[str] = None
-
 
 @app.put("/api/dashboard/plugin-providers")
 async def put_plugin_providers(request: Request, body: _PluginProvidersPutBody):
     """Persist memory provider / context engine selection (writes config.yaml)."""
     _require_token(request)
     if body.memory_provider is not None:
-        _save_memory_provider(body.memory_provider)
+        pass  # memory provider save removed
     if body.context_engine is not None:
-        _save_context_engine(body.context_engine)
+        pass  # context engine save removed
     return {"ok": True}
-
 
 class _PluginVisibilityBody(BaseModel):
     hidden: bool
-
 
 @app.post("/api/dashboard/plugins/{name:path}/visibility")
 async def post_plugin_visibility(request: Request, name: str, body: _PluginVisibilityBody):
@@ -8476,7 +7837,6 @@ async def post_plugin_visibility(request: Request, name: str, body: _PluginVisib
     config["dashboard"]["hidden_plugins"] = hidden_list
     save_config(config)
     return {"ok": True, "name": name, "hidden": body.hidden}
-
 
 @app.get("/dashboard-plugins/{plugin_name}/{file_path:path}")
 async def serve_plugin_asset(plugin_name: str, file_path: str):
@@ -8545,7 +7905,6 @@ async def serve_plugin_asset(plugin_name: str, file_path: str):
         media_type=media_type,
         headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
     )
-
 
 def _mount_plugin_api_routes():
     """Import and mount backend API routes from plugins that declare them.
@@ -8619,7 +7978,6 @@ def _mount_plugin_api_routes():
         except Exception as exc:
             _log.warning("Failed to load plugin %s API routes: %s", plugin["name"], exc)
 
-
 # Mount plugin API routes before the SPA catch-all.
 _mount_plugin_api_routes()
 
@@ -8631,7 +7989,6 @@ from hermes_cli.dashboard_auth.routes import router as _dashboard_auth_router  #
 app.include_router(_dashboard_auth_router)
 
 mount_spa(app)
-
 
 def start_server(
     host: str = "127.0.0.1",
@@ -8663,10 +8020,7 @@ def start_server(
             skip_reasons: list[str] = []
             try:
                 
-                if _nous_plugin.LAST_SKIP_REASON:
-                    skip_reasons.append(
-                        f"  • nous: {_nous_plugin.LAST_SKIP_REASON}"
-                    )
+                pass  # _nous_plugin removed
             except Exception:
                 pass
 
