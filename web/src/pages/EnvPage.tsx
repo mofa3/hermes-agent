@@ -10,9 +10,6 @@ import {
   Settings,
   Trash2,
   X,
-  Zap,
-  ChevronDown,
-  ChevronRight,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import type { EnvVarInfo } from "@/lib/api";
@@ -20,9 +17,8 @@ import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { Toast } from "@nous-research/ui/ui/components/toast";
 import { useConfirmDelete } from "@nous-research/ui/hooks/use-confirm-delete";
 import { useToast } from "@nous-research/ui/hooks/use-toast";
-import { OAuthProvidersCard } from "@/components/OAuthProvidersCard";
+
 import { Button } from "@nous-research/ui/ui/components/button";
-import { ListItem } from "@nous-research/ui/ui/components/list-item";
 import { Spinner } from "@nous-research/ui/ui/components/spinner";
 import {
   Card,
@@ -38,55 +34,7 @@ import { useI18n } from "@/i18n";
 import { usePageHeader } from "@/contexts/usePageHeader";
 import { PluginSlot } from "@/plugins";
 
-/* ------------------------------------------------------------------ */
-/*  Provider grouping                                                  */
-/* ------------------------------------------------------------------ */
-
-/** Map env-var key prefixes to a human-friendly provider name + ordering. */
-const PROVIDER_GROUPS: { prefix: string; name: string; priority: number }[] = [
-  // Nous Portal first
-  { prefix: "NOUS_", name: "Nous Portal", priority: 0 },
-  // Then alphabetical by display name
-  { prefix: "ANTHROPIC_", name: "Anthropic", priority: 1 },
-  { prefix: "DASHSCOPE_", name: "DashScope (Qwen)", priority: 2 },
-  { prefix: "HERMES_QWEN_", name: "DashScope (Qwen)", priority: 2 },
-  { prefix: "DEEPSEEK_", name: "DeepSeek", priority: 3 },
-  { prefix: "GOOGLE_", name: "Gemini", priority: 4 },
-  { prefix: "GEMINI_", name: "Gemini", priority: 4 },
-  { prefix: "GLM_", name: "GLM / Z.AI", priority: 5 },
-  { prefix: "ZAI_", name: "GLM / Z.AI", priority: 5 },
-  { prefix: "Z_AI_", name: "GLM / Z.AI", priority: 5 },
-  { prefix: "HF_", name: "Hugging Face", priority: 6 },
-  { prefix: "KIMI_", name: "Kimi / Moonshot", priority: 7 },
-  { prefix: "MINIMAX_CN_", name: "MiniMax (China)", priority: 9 },
-  { prefix: "MINIMAX_", name: "MiniMax", priority: 8 },
-  { prefix: "OPENCODE_GO_", name: "OpenCode Go", priority: 10 },
-  { prefix: "OPENCODE_ZEN_", name: "OpenCode Zen", priority: 11 },
-  { prefix: "OPENROUTER_", name: "OpenRouter", priority: 12 },
-  { prefix: "XIAOMI_", name: "Xiaomi MiMo", priority: 13 },
-];
-
-function getProviderGroup(key: string): string {
-  for (const g of PROVIDER_GROUPS) {
-    if (key.startsWith(g.prefix)) return g.name;
-  }
-  return "Other";
-}
-
-function getProviderPriority(groupName: string): number {
-  const entry = PROVIDER_GROUPS.find((g) => g.name === groupName);
-  return entry?.priority ?? 99;
-}
-
-interface ProviderGroup {
-  name: string;
-  priority: number;
-  entries: [string, EnvVarInfo][];
-  hasAnySet: boolean;
-}
-
 const CATEGORY_META_ICONS: Record<string, typeof KeyRound> = {
-  provider: Zap,
   tool: KeyRound,
   messaging: MessageSquare,
   setting: Settings,
@@ -329,158 +277,7 @@ function EnvVarRow({
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  ProviderGroupCard — groups API key + base URL per provider         */
-/* ------------------------------------------------------------------ */
 
-function ProviderGroupCard({
-  group,
-  edits,
-  setEdits,
-  revealed,
-  saving,
-  onSave,
-  onClear,
-  onReveal,
-  onCancelEdit,
-  clearDialogOpen = false,
-}: {
-  group: ProviderGroup;
-  edits: Record<string, string>;
-  setEdits: React.Dispatch<React.SetStateAction<Record<string, string>>>;
-  revealed: Record<string, string>;
-  saving: string | null;
-  onSave: (key: string) => void;
-  onClear: (key: string) => void;
-  onReveal: (key: string) => void;
-  onCancelEdit: (key: string) => void;
-  clearDialogOpen?: boolean;
-}) {
-  const [expanded, setExpanded] = useState(false);
-  const { t } = useI18n();
-
-  // Separate API keys from base URLs and other settings
-  const apiKeys = group.entries.filter(
-    ([k]) => k.endsWith("_API_KEY") || k.endsWith("_TOKEN"),
-  );
-  const baseUrls = group.entries.filter(([k]) => k.endsWith("_BASE_URL"));
-  const other = group.entries.filter(
-    ([k]) =>
-      !k.endsWith("_API_KEY") &&
-      !k.endsWith("_TOKEN") &&
-      !k.endsWith("_BASE_URL"),
-  );
-  const hasAnyConfigured = group.entries.some(([, info]) => info.is_set);
-  const configuredCount = group.entries.filter(
-    ([, info]) => info.is_set,
-  ).length;
-
-  // Get a representative URL for "Get key" link
-  const keyUrl = apiKeys.find(([, info]) => info.url)?.[1]?.url ?? null;
-
-  return (
-    <div className="border border-border">
-      {/* Header — always visible */}
-      <ListItem
-        onClick={() => setExpanded(!expanded)}
-        aria-expanded={expanded}
-        className="justify-between gap-3 px-4 py-3 hover:bg-primary/5"
-      >
-        <div className="flex items-center gap-3 min-w-0">
-          {expanded ? (
-            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-          ) : (
-            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-          )}
-          <span className="font-semibold text-sm tracking-wide">
-            {group.name === "Other" ? t.common.other : group.name}
-          </span>
-          {hasAnyConfigured && (
-            <Badge tone="success" className="text-xs">
-              {configuredCount} {t.common.set.toLowerCase()}
-            </Badge>
-          )}
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {keyUrl && (
-            <a
-              href={keyUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {t.env.getKey} <ExternalLink className="h-2.5 w-2.5" />
-            </a>
-          )}
-          <span className="text-xs text-text-tertiary">
-            {t.env.keysCount
-              .replace("{count}", String(group.entries.length))
-              .replace("{s}", group.entries.length !== 1 ? "s" : "")}
-          </span>
-        </div>
-      </ListItem>
-
-      {expanded && (
-        <div className="border-t border-border px-4 py-3 grid gap-2">
-          {apiKeys.map(([key, info]) => (
-            <EnvVarRow
-              key={key}
-              varKey={key}
-              info={info}
-              compact
-              edits={edits}
-              setEdits={setEdits}
-              revealed={revealed}
-              saving={saving}
-              onSave={onSave}
-              onClear={onClear}
-              onReveal={onReveal}
-              onCancelEdit={onCancelEdit}
-              clearDialogOpen={clearDialogOpen}
-            />
-          ))}
-
-          {baseUrls.map(([key, info]) => (
-            <EnvVarRow
-              key={key}
-              varKey={key}
-              info={info}
-              compact
-              edits={edits}
-              setEdits={setEdits}
-              revealed={revealed}
-              saving={saving}
-              onSave={onSave}
-              onClear={onClear}
-              onReveal={onReveal}
-              onCancelEdit={onCancelEdit}
-              clearDialogOpen={clearDialogOpen}
-            />
-          ))}
-
-          {other.map(([key, info]) => (
-            <EnvVarRow
-              key={key}
-              varKey={key}
-              info={info}
-              compact
-              edits={edits}
-              setEdits={setEdits}
-              revealed={revealed}
-              saving={saving}
-              onSave={onSave}
-              onClear={onClear}
-              onReveal={onReveal}
-              onCancelEdit={onCancelEdit}
-              clearDialogOpen={clearDialogOpen}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
 
 /* ------------------------------------------------------------------ */
 /*  Main page                                                          */
@@ -505,10 +302,7 @@ export default function EnvPage() {
 
   // Scroll-to sub-nav in the page header
   const sections = useMemo(() => {
-    const items: { id: string; label: string }[] = [
-      { id: "section-oauth", label: "OAuth" },
-      { id: "section-providers", label: "Providers" },
-    ];
+    const items: { id: string; label: string }[] = [];
     if (vars) {
       const categories = ["tool", "messaging", "setting"];
       const CATEGORY_LABELS: Record<string, string> = {
@@ -655,31 +449,9 @@ export default function EnvPage() {
     });
   };
 
-  /* ---- Build provider groups ---- */
-  const { providerGroups, nonProviderGrouped } = useMemo(() => {
-    if (!vars) return { providerGroups: [], nonProviderGrouped: [] };
-
-    const providerEntries = Object.entries(vars).filter(
-      ([, info]) =>
-        info.category === "provider" && (showAdvanced || !info.advanced),
-    );
-
-    // Group by provider
-    const groupMap = new Map<string, [string, EnvVarInfo][]>();
-    for (const entry of providerEntries) {
-      const groupName = getProviderGroup(entry[0]);
-      if (!groupMap.has(groupName)) groupMap.set(groupName, []);
-      groupMap.get(groupName)!.push(entry);
-    }
-
-    const groups: ProviderGroup[] = Array.from(groupMap.entries())
-      .map(([name, entries]) => ({
-        name,
-        priority: getProviderPriority(name),
-        entries,
-        hasAnySet: entries.some(([, info]) => info.is_set),
-      }))
-      .sort((a, b) => a.priority - b.priority);
+  /* ---- Build non-provider groups ---- */
+  const nonProviderGrouped = useMemo(() => {
+    if (!vars) return [];
 
     // Non-provider categories — use translated labels. Platform credentials
     // (channel_managed) are configured on the Channels page, so the messaging
@@ -696,7 +468,7 @@ export default function EnvPage() {
         "Messaging platforms, the API server and webhooks are configured on the Channels page. These are gateway-wide settings (proxy/relay mode and the global allowlist).",
     };
     const otherCategories = ["tool", "messaging", "setting"];
-    const nonProvider = otherCategories.map((cat) => {
+    return otherCategories.map((cat) => {
       const entries = Object.entries(vars).filter(
         ([, info]) =>
           info.category === cat &&
@@ -715,8 +487,6 @@ export default function EnvPage() {
         totalEntries: entries.length,
       };
     });
-
-    return { providerGroups: groups, nonProviderGrouped: nonProvider };
   }, [vars, showAdvanced, t]);
 
   if (!vars) {
@@ -727,8 +497,7 @@ export default function EnvPage() {
     );
   }
 
-  const totalProviders = providerGroups.length;
-  const configuredProviders = providerGroups.filter((g) => g.hasAnySet).length;
+
 
   const pendingClearKey = keyClear.pendingId;
   const pendingKeyDescription =
@@ -770,44 +539,7 @@ export default function EnvPage() {
         </Button>
       </div>
 
-      <div id="section-oauth">
-        <OAuthProvidersCard
-          onError={(msg) => showToast(msg, "error")}
-          onSuccess={(msg) => showToast(msg, "success")}
-        />
-      </div>
 
-      <Card id="section-providers">
-        <CardHeader className="border-b border-border bg-card">
-          <div className="flex items-center gap-2">
-            <Zap className="h-5 w-5 text-muted-foreground" />
-            <CardTitle className="text-base">{t.env.llmProviders}</CardTitle>
-          </div>
-          <CardDescription>
-            {t.env.providersConfigured
-              .replace("{configured}", String(configuredProviders))
-              .replace("{total}", String(totalProviders))}
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent className="grid gap-0 p-0">
-          {providerGroups.map((group) => (
-            <ProviderGroupCard
-              key={group.name}
-              group={group}
-              edits={edits}
-              setEdits={setEdits}
-              revealed={revealed}
-              saving={saving}
-              onSave={handleSave}
-              onClear={keyClear.requestDelete}
-              onReveal={handleReveal}
-              onCancelEdit={cancelEdit}
-              clearDialogOpen={keyClear.isOpen}
-            />
-          ))}
-        </CardContent>
-      </Card>
 
       {nonProviderGrouped.map((section) => {
         if (section.totalEntries === 0) return null;
