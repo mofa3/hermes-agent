@@ -1399,19 +1399,9 @@ def invoke_tool(agent, function_name: str, function_args: dict, effective_task_i
     """
     # Check plugin hooks for a block directive before executing anything.
     block_message: Optional[str] = None
+    # get_pre_tool_call_block_message removed — plugin system deleted
     if not pre_tool_block_checked:
-        try:
-                        block_message = get_pre_tool_call_block_message(
-                function_name,
-                function_args,
-                task_id=effective_task_id or "",
-                session_id=getattr(agent, "session_id", "") or "",
-                tool_call_id=tool_call_id or "",
-                turn_id=getattr(agent, "_current_turn_id", "") or "",
-                api_request_id=getattr(agent, "_current_api_request_id", "") or "",
-            )
-        except Exception:
-            pass
+        pass  # plugin system removed
     if block_message is not None:
         result = json.dumps({"error": block_message}, ensure_ascii=False)
         try:

@@ -611,7 +611,7 @@ def _build_anthropic_client_with_bearer_hook(
         import re as _re
         normalized_base_url = _re.sub(r"/v1/?$", "", normalized_base_url.rstrip("/"))
 
-    http_client = build_bearer_http_client(token_provider, timeout=timeout_obj)
+    http_client = None  # build_bearer_http_client removed
 
     kwargs = {
         "timeout": timeout_obj,
