@@ -93,12 +93,10 @@ def CanonicalUsage(*args, **kwargs):
 
     return _CanonicalUsage(*args, **kwargs)
 
-
 def estimate_usage_cost(*args, **kwargs):
     from agent.usage_pricing import estimate_usage_cost as _estimate_usage_cost
 
     return _estimate_usage_cost(*args, **kwargs)
-
 
 def format_duration_compact(*args, **kwargs):
     seconds = float(args[0] if args else kwargs.get("seconds", 0.0))
@@ -113,7 +111,6 @@ def format_duration_compact(*args, **kwargs):
         return f"{int(hours)}h {remaining_min}m" if remaining_min else f"{int(hours)}h"
     days = hours / 24
     return f"{days:.1f}d"
-
 
 def format_token_count_compact(*args, **kwargs):
     value = int(args[0] if args else kwargs.get("value", 0))
@@ -138,18 +135,15 @@ def format_token_count_compact(*args, **kwargs):
 
     return f"{value:,}"
 
-
 def is_table_divider(*args, **kwargs):
     from agent.markdown_tables import is_table_divider as _is_table_divider
 
     return _is_table_divider(*args, **kwargs)
 
-
 def looks_like_table_row(*args, **kwargs):
     from agent.markdown_tables import looks_like_table_row as _looks_like_table_row
 
     return _looks_like_table_row(*args, **kwargs)
-
 
 def realign_markdown_tables(*args, **kwargs):
     from agent.markdown_tables import realign_markdown_tables as _realign_markdown_tables
@@ -161,7 +155,6 @@ def realign_markdown_tables(*args, **kwargs):
 from hermes_cli.banner import _format_context_length, format_banner_version_label
 
 _COMMAND_SPINNER_FRAMES = ("⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏")
-
 
 # Load .env from ~/.hermes/.env first, then project root as dev fallback.
 # User-managed env files should override stale shell exports on restart.
@@ -179,7 +172,6 @@ _hermes_home = get_hermes_home()
 _project_env = Path(__file__).parent / '.env'
 load_hermes_dotenv(hermes_home=_hermes_home, project_env=_project_env)
 
-
 _REASONING_TAGS = (
     "REASONING_SCRATCHPAD",
     "think",
@@ -187,7 +179,6 @@ _REASONING_TAGS = (
     "reasoning",
     "thought",
 )
-
 
 def _strip_reasoning_tags(text: str) -> str:
     """Remove reasoning/thinking blocks from displayed text.
@@ -260,7 +251,6 @@ def _strip_reasoning_tags(text: str) -> str:
     )
     return cleaned.strip()
 
-
 def _assistant_content_as_text(content: Any) -> str:
     if content is None:
         return ""
@@ -275,10 +265,8 @@ def _assistant_content_as_text(content: Any) -> str:
         return "\n".join(p for p in parts if p)
     return str(content)
 
-
 def _assistant_copy_text(content: Any) -> str:
     return _strip_reasoning_tags(_assistant_content_as_text(content))
-
 
 # =============================================================================
 # Configuration Loading
@@ -312,7 +300,6 @@ def _load_prefill_messages(file_path: str) -> List[Dict[str, Any]]:
         logger.warning("Failed to load prefill messages from %s: %s", path, e)
         return []
 
-
 def _resolve_prefill_messages_file(config: Dict[str, Any]) -> str:
     """Resolve the prefill file path from env/config.
 
@@ -331,7 +318,6 @@ def _resolve_prefill_messages_file(config: Dict[str, Any]) -> str:
         return str(agent_cfg.get("prefill_messages_file", "") or "").strip()
     return ""
 
-
 def _parse_reasoning_config(effort: str) -> dict | None:
     """Parse a reasoning effort level into an OpenRouter reasoning config dict."""
     from hermes_constants import parse_reasoning_effort
@@ -339,7 +325,6 @@ def _parse_reasoning_config(effort: str) -> dict | None:
     if effort and effort.strip() and result is None:
         logger.warning("Unknown reasoning_effort '%s', using default (medium)", effort)
     return result
-
 
 def _parse_service_tier_config(raw: str) -> str | None:
     """Parse a persisted service-tier preference into a Responses API value."""
@@ -695,7 +680,6 @@ def load_cli_config() -> Dict[str, Any]:
 # Load configuration at module startup
 CLI_CONFIG = load_cli_config()
 
-
 # Initialize centralized logging early — agent.log + errors.log in ~/.hermes/logs/.
 # This ensures CLI sessions produce a log trail even before AIAgent is instantiated.
 try:
@@ -799,14 +783,12 @@ def AIAgent(*args, **kwargs):
 
     return _AIAgent(*args, **kwargs)
 
-
 def get_tool_definitions(*args, **kwargs):
     from hermes_cli.mcp_startup import wait_for_mcp_discovery
     from model_tools import get_tool_definitions as _get_tool_definitions
 
     wait_for_mcp_discovery()
     return _get_tool_definitions(*args, **kwargs)
-
 
 def get_toolset_for_tool(*args, **kwargs):
     from model_tools import get_toolset_for_tool as _get_toolset_for_tool
@@ -817,24 +799,20 @@ def get_toolset_for_tool(*args, **kwargs):
 from hermes_cli.banner import build_welcome_banner
 from hermes_cli.commands import SlashCommandCompleter, SlashCommandAutoSuggest
 
-
 def get_all_toolsets(*args, **kwargs):
     from toolsets import get_all_toolsets as _get_all_toolsets
 
     return _get_all_toolsets(*args, **kwargs)
-
 
 def get_toolset_info(*args, **kwargs):
     from toolsets import get_toolset_info as _get_toolset_info
 
     return _get_toolset_info(*args, **kwargs)
 
-
 def validate_toolset(*args, **kwargs):
     from toolsets import validate_toolset as _validate_toolset
 
     return _validate_toolset(*args, **kwargs)
-
 
 def _sync_process_session_id(session_id: str) -> None:
     """Keep process-local session-id consumers aligned after CLI switches."""
@@ -851,28 +829,23 @@ def get_job(*args, **kwargs):
 # Resource cleanup imports for safe shutdown (terminal VMs, browser sessions)
 from hermes_cli.callbacks import prompt_for_secret
 
-
 def _cleanup_all_terminals(*args, **kwargs):
     from tools.terminal_tool import cleanup_all_environments
 
     return cleanup_all_environments(*args, **kwargs)
-
 
 def set_sudo_password_callback(*args, **kwargs):
     from tools.terminal_tool import set_sudo_password_callback as _set_sudo_password_callback
 
     return _set_sudo_password_callback(*args, **kwargs)
 
-
 def set_approval_callback(*args, **kwargs):
     from tools.terminal_tool import set_approval_callback as _set_approval_callback
 
     return _set_approval_callback(*args, **kwargs)
 
-
 def set_secret_capture_callback(*args, **kwargs):
     pass
-
 
 def _cleanup_all_browsers(*args, **kwargs):
     pass
@@ -888,12 +861,10 @@ _deferred_agent_startup_done = False
 # escape codes for modes they never enabled (#36823).
 _tui_input_modes_active = False
 
-
 def _mark_tui_input_modes_active() -> None:
     """Record that the TUI app started, so _run_cleanup resets input modes."""
     global _tui_input_modes_active
     _tui_input_modes_active = True
-
 
 def _prepare_deferred_agent_startup() -> None:
     """Run Termux-deferred agent discovery before the first real agent turn."""
@@ -982,7 +953,6 @@ def _run_cleanup():
     except Exception:
         pass
 
-
 def _emit_interrupted_session_end(cli, *, reason: str = "keyboard_interrupt") -> None:
     """Best-effort on_session_end hook for interrupted non-interactive runs."""
     agent = getattr(cli, "agent", None)
@@ -1000,7 +970,6 @@ def _emit_interrupted_session_end(cli, *, reason: str = "keyboard_interrupt") ->
             cli.session_id = session_id
         except Exception:
             pass
-
 
 def _reset_terminal_input_modes_on_exit() -> None:
     """Best-effort: disable focus reporting + mouse tracking on TUI exit so they
@@ -1045,14 +1014,12 @@ def _reset_terminal_input_modes_on_exit() -> None:
     except Exception:
         pass
 
-
 # =============================================================================
 # Git Worktree Isolation (#652)
 # =============================================================================
 
 # Tracks the active worktree for cleanup on exit
 _active_worktree: Optional[Dict[str, str]] = None
-
 
 def _normalize_git_bash_path(p: Optional[str]) -> Optional[str]:
     """Translate a Git Bash-style path (``/c/Users/...``) to the native
@@ -1082,7 +1049,6 @@ def _normalize_git_bash_path(p: Optional[str]) -> Optional[str]:
         return f"{drive.upper()}:\\{rest.replace('/', chr(92))}"
     return p
 
-
 def _git_repo_root() -> Optional[str]:
     """Return the git repo root for CWD, or None if not in a repo.
 
@@ -1103,7 +1069,6 @@ def _git_repo_root() -> Optional[str]:
         pass
     return None
 
-
 def _path_is_within_root(path: Path, root: Path) -> bool:
     """Return True when a resolved path stays within the expected root."""
     try:
@@ -1111,7 +1076,6 @@ def _path_is_within_root(path: Path, root: Path) -> bool:
         return True
     except ValueError:
         return False
-
 
 def _setup_worktree(repo_root: str = None) -> Optional[Dict[str, str]]:
     """Create an isolated git worktree for this CLI session.
@@ -1240,7 +1204,6 @@ def _setup_worktree(repo_root: str = None) -> Optional[Dict[str, str]]:
 
     return info
 
-
 def _worktree_has_unpushed_commits(worktree_path: str, timeout: int = 10) -> bool:
     """Return whether a worktree has commits not reachable from any remote branch.
 
@@ -1270,7 +1233,6 @@ def _worktree_has_unpushed_commits(worktree_path: str, timeout: int = 10) -> boo
         return bool(result.stdout.strip())
     except Exception:
         return True
-
 
 def _cleanup_worktree(info: Dict[str, str] = None) -> None:
     """Remove a worktree and its branch on exit.
@@ -1323,7 +1285,6 @@ def _cleanup_worktree(info: Dict[str, str] = None) -> None:
 
     _active_worktree = None
     print(f"\033[32m✓ Worktree cleaned up: {wt_path}\033[0m")
-
 
 def _run_state_db_auto_maintenance(session_db) -> None:
     """Call ``SessionDB.maybe_auto_prune_and_vacuum`` using current config.
@@ -1378,7 +1339,6 @@ def _run_state_db_auto_maintenance(session_db) -> None:
     except Exception as exc:
         logger.debug("state.db auto-maintenance skipped: %s", exc)
 
-
 def _run_checkpoint_auto_maintenance() -> None:
     """Call ``checkpoint_manager.maybe_auto_prune_checkpoints`` using current config.
 
@@ -1401,7 +1361,6 @@ def _run_checkpoint_auto_maintenance() -> None:
         )
     except Exception as exc:
         logger.debug("checkpoint auto-maintenance skipped: %s", exc)
-
 
 def _prune_stale_worktrees(repo_root: str, max_age_hours: int = 24) -> None:
     """Remove stale worktrees and orphaned branches on startup.
@@ -1467,7 +1426,6 @@ def _prune_stale_worktrees(repo_root: str, max_age_hours: int = 24) -> None:
             logger.debug("Failed to prune worktree %s: %s", entry.name, e)
 
     _prune_orphaned_branches(repo_root)
-
 
 def _prune_orphaned_branches(repo_root: str) -> None:
     """Delete local ``hermes/hermes-*`` and ``pr-*`` branches with no worktree.
@@ -1554,7 +1512,6 @@ _BOLD = "\033[1m"
 _RST = "\033[0m"
 _STREAM_PAD = "    "  # 4-space indent for streamed response text (matches Panel padding)
 
-
 def _hex_to_ansi(hex_color: str, *, bold: bool = False) -> str:
     """Convert a hex color like '#268bd2' to a true-color ANSI escape.
 
@@ -1571,7 +1528,6 @@ def _hex_to_ansi(hex_color: str, *, bold: bool = False) -> str:
         return f"\033[{prefix}38;2;{r};{g};{b}m"
     except (ValueError, IndexError):
         return _ACCENT_ANSI_DEFAULT if bold else "\033[38;2;184;134;11m"
-
 
 # ────────────────────────────────────────────────────────────────────────
 # Light/dark terminal mode detection.
@@ -1595,7 +1551,6 @@ _TRUE_RE = re.compile(r"^(1|true|on|yes|y)$")
 _FALSE_RE = re.compile(r"^(0|false|off|no|n)$")
 _LIGHT_DEFAULT_TERM_PROGRAMS = frozenset()  # Apple_Terminal doesn't reliably indicate; require explicit
 
-
 def _luminance_from_hex(hex_str: str) -> float | None:
     s = (hex_str or "").strip().lstrip("#")
     if len(s) == 3:
@@ -1608,7 +1563,6 @@ def _luminance_from_hex(hex_str: str) -> float | None:
         return None
     # Rec.709 luma
     return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0
-
 
 def _query_osc11_background() -> str | None:
     """Ask the terminal for its background color via OSC 11.
@@ -1682,7 +1636,6 @@ def _query_osc11_background() -> str | None:
         except Exception:
             pass
 
-
 def _detect_light_mode() -> bool:
     global _LIGHT_MODE_CACHE
     if _LIGHT_MODE_CACHE is not None:
@@ -1745,7 +1698,6 @@ def _detect_light_mode() -> bool:
     _LIGHT_MODE_CACHE = result
     return result
 
-
 # Light-mode equivalents of skin colors that are unreadable on cream
 # Terminal.app backgrounds.  Used by _SkinAwareAnsi to remap colors
 # at resolution time when light mode is detected.
@@ -1773,7 +1725,6 @@ _LIGHT_MODE_REMAP: dict[str, str] = {
     # remap values would become invisible.
 }
 
-
 def _maybe_remap_for_light_mode(hex_color: str) -> str:
     """If we're in light mode, remap a dark-mode-tuned color to a
     higher-contrast equivalent.  No-op in dark mode."""
@@ -1787,10 +1738,8 @@ def _maybe_remap_for_light_mode(hex_color: str) -> str:
         return _LIGHT_MODE_REMAP_UPPER[upper]
     return hex_color
 
-
 # Pre-uppercased lookup table for case-insensitive remapping
 _LIGHT_MODE_REMAP_UPPER = {k.upper(): v for k, v in _LIGHT_MODE_REMAP.items()}
-
 
 def _install_skin_light_mode_hook() -> None:
     """Wrap SkinConfig.get_color at import time so EVERY skin color read goes
@@ -1813,9 +1762,7 @@ def _install_skin_light_mode_hook() -> None:
     SkinConfig.get_color = _wrapped_get_color  # type: ignore[method-assign]
     SkinConfig._hermes_light_mode_hook_installed = True  # type: ignore[attr-defined]
 
-
 _install_skin_light_mode_hook()
-
 
 # Prime the light-mode detection cache early (at module load) when
 # we're running interactively so OSC 11 happens before pt grabs the
@@ -1825,8 +1772,6 @@ try:
         _detect_light_mode()
 except Exception:
     pass
-
-
 
 class _SkinAwareAnsi:
     """Lazy ANSI escape that resolves from the skin engine on first use.
@@ -1863,7 +1808,6 @@ class _SkinAwareAnsi:
         """Clear cache so the next access re-reads the skin."""
         self._cached = None
 
-
 _ACCENT = _SkinAwareAnsi("response_border", "#FFD700", bold=True)
 # Use ANSI dim+italic attributes (\x1b[2;3m) instead of a hardcoded
 # hex color so dim/thinking text inherits the terminal's default
@@ -1871,7 +1815,6 @@ _ACCENT = _SkinAwareAnsi("response_border", "#FFD700", bold=True)
 # Terminal.app modes.  Hardcoded skin colors like #B8860B
 # (dark goldenrod) become invisible against light cream backgrounds.
 _DIM = "\x1b[2;3m"
-
 
 def _accent_hex() -> str:
     """Return the active skin accent color for legacy CLI output lines."""
@@ -1881,7 +1824,6 @@ def _accent_hex() -> str:
     except Exception:
         return "#FFBF00"
 
-
 def _rich_text_from_ansi(text: str) -> _RichText:
     """Safely render assistant/tool output that may contain ANSI escapes.
 
@@ -1889,7 +1831,6 @@ def _rich_text_from_ansi(text: str) -> _RichText:
     ``[not markup]`` while still interpreting real ANSI color codes.
     """
     return _RichText.from_ansi(text or "")
-
 
 def _strip_markdown_syntax(text: str) -> str:
     """Best-effort markdown marker removal for plain-text display."""
@@ -1920,11 +1861,9 @@ def _strip_markdown_syntax(text: str) -> str:
     plain = re.sub(r"\n{3,}", "\n\n", plain)
     return plain.strip("\n")
 
-
 _WINDOWS_PATH_WITH_DOT_SEGMENT_RE = re.compile(
     r"(?i)(?:\b[a-z]:\\|\\\\)[^\s`]*\\\.[^\s`]*"
 )
-
 
 def _preserve_windows_dot_segments_for_markdown(text: str) -> str:
     r"""Keep Windows path separators before hidden directories in Markdown.
@@ -1942,7 +1881,6 @@ def _preserve_windows_dot_segments_for_markdown(text: str) -> str:
 
     return _WINDOWS_PATH_WITH_DOT_SEGMENT_RE.sub(_protect, text)
 
-
 def _terminal_width_for_streaming() -> int:
     """Display cells available inside the streamed response box.
 
@@ -1959,7 +1897,6 @@ def _terminal_width_for_streaming() -> int:
     except Exception:
         cols = 80
     return max(20, cols - len(_STREAM_PAD) - 2)
-
 
 def _render_final_assistant_content(text: str, mode: str = "render"):
     """Render final assistant content as markdown, stripped text, or raw text."""
@@ -1998,20 +1935,17 @@ def _render_final_assistant_content(text: str, mode: str = "render"):
     plain = realign_markdown_tables(plain, panel_width)
     return Markdown(plain)
 
-
 _OUTPUT_HISTORY_ENABLED = True
 _OUTPUT_HISTORY_REPLAYING = False
 _OUTPUT_HISTORY_SUPPRESSED = False
 _OUTPUT_HISTORY_MAX_LINES = 200
 _OUTPUT_HISTORY = deque(maxlen=_OUTPUT_HISTORY_MAX_LINES)
 
-
 def _coerce_output_history_limit(value) -> int:
     try:
         return max(10, int(value))
     except (TypeError, ValueError):
         return 200
-
 
 def _configure_output_history(enabled: bool, max_lines=200) -> None:
     """Configure recent CLI output replayed after terminal redraws."""
@@ -2020,10 +1954,8 @@ def _configure_output_history(enabled: bool, max_lines=200) -> None:
     _OUTPUT_HISTORY_MAX_LINES = _coerce_output_history_limit(max_lines)
     _OUTPUT_HISTORY = deque(maxlen=_OUTPUT_HISTORY_MAX_LINES)
 
-
 def _clear_output_history() -> None:
     _OUTPUT_HISTORY.clear()
-
 
 @contextmanager
 def _suspend_output_history():
@@ -2035,12 +1967,10 @@ def _suspend_output_history():
     finally:
         _OUTPUT_HISTORY_SUPPRESSED = old_value
 
-
 def _record_output_history_entry(entry) -> None:
     if not _OUTPUT_HISTORY_ENABLED or _OUTPUT_HISTORY_REPLAYING or _OUTPUT_HISTORY_SUPPRESSED:
         return
     _OUTPUT_HISTORY.append(entry)
-
 
 def _record_output_history(text: str) -> None:
     if not _OUTPUT_HISTORY_ENABLED or _OUTPUT_HISTORY_REPLAYING or _OUTPUT_HISTORY_SUPPRESSED:
@@ -2050,7 +1980,6 @@ def _record_output_history(text: str) -> None:
         return
     for line in normalized.splitlines():
         _record_output_history_entry(line)
-
 
 def _replay_output_history() -> None:
     """Repaint recent output above the prompt after a full screen clear."""
@@ -2083,7 +2012,6 @@ def _replay_output_history() -> None:
         pass
     finally:
         _OUTPUT_HISTORY_REPLAYING = False
-
 
 def _cprint(text: str):
     """Print ANSI-colored text through prompt_toolkit's native renderer.
@@ -2189,7 +2117,6 @@ def _cprint(text: str):
         except Exception:
             pass
 
-
 def _prepend_note_to_message(message, note: str):
     """Prepend a one-shot system-style note to a user message.
 
@@ -2224,7 +2151,6 @@ def _prepend_note_to_message(message, note: str):
         return [{"type": "text", "text": note}, *parts]
     return message
 
-
 # ---------------------------------------------------------------------------
 # File-drop / local attachment detection — extracted as pure helpers for tests.
 # ---------------------------------------------------------------------------
@@ -2234,9 +2160,7 @@ _IMAGE_EXTENSIONS = frozenset({
     '.bmp', '.tiff', '.tif', '.svg', '.ico',
 })
 
-
 from hermes_constants import is_termux as _is_termux_environment
-
 
 def _termux_example_image_path(filename: str = "cat.png") -> str:
     """Return a realistic example media path for the current Termux setup."""
@@ -2250,7 +2174,6 @@ def _termux_example_image_path(filename: str = "cat.png") -> str:
         if os.path.isdir(root):
             return os.path.join(root, "Pictures", filename)
     return os.path.join("~/storage/shared", "Pictures", filename)
-
 
 def _split_path_input(raw: str) -> tuple[str, str]:
     r"""Split a leading file path token from trailing free-form text.
@@ -2293,7 +2216,6 @@ def _split_path_input(raw: str) -> tuple[str, str]:
     token = raw[:pos].replace('\\ ', ' ')
     remainder = raw[pos:].strip()
     return token, remainder
-
 
 def _resolve_attachment_path(raw_path: str) -> Path | None:
     """Resolve a user-supplied local attachment path.
@@ -2354,10 +2276,6 @@ def _resolve_attachment_path(raw_path: str) -> Path | None:
     except OSError:
         return None
     return resolved
-
-
-
-
 
 def _detect_file_drop(user_input: str) -> "dict | None":
     """Detect if *user_input* starts with a real local file path.
@@ -2430,7 +2348,6 @@ def _detect_file_drop(user_input: str) -> "dict | None":
         "remainder": remainder,
     }
 
-
 def _format_image_attachment_badges(attached_images: list[Path], image_counter: int, width: int | None = None) -> str:
     """Format the attached-image badge row for the interactive CLI.
 
@@ -2463,11 +2380,9 @@ def _format_image_attachment_badges(attached_images: list[Path], image_counter: 
         for i in range(len(attached_images))
     )
 
-
 def _should_auto_attach_clipboard_image_on_paste(pasted_text: str) -> bool:
     """Auto-attach clipboard images only for image-only paste gestures."""
     return not pasted_text.strip()
-
 
 def _strip_leaked_bracketed_paste_wrappers(text: str) -> str:
     """Strip leaked bracketed-paste wrapper markers from user-visible text.
@@ -2493,7 +2408,6 @@ def _strip_leaked_bracketed_paste_wrappers(text: str) -> str:
     text = re.sub(r"(^|[\s\n>:\]\)])00~", r"\1", text)
     text = re.sub(r"01~(?=$|[\s\n<\[\(\):;.,!?])", "", text)
     return text
-
 
 def _apply_bracketed_paste_timeout_patch() -> None:
     """Patch prompt_toolkit to recover from torn bracketed-paste sequences.
@@ -2577,7 +2491,6 @@ def _apply_bracketed_paste_timeout_patch() -> None:
     except Exception as exc:  # noqa: BLE001 — defensive: never break startup
         logger.debug("Bracketed-paste timeout patch skipped: %s", exc)
 
-
 # Cursor Position Report (CPR / DSR) response, format ``ESC[<row>;<col>R``.
 # prompt_toolkit's _on_resize() + renderer send ``ESC[6n`` queries to the
 # terminal; under resize storms or tab switches the terminal's reply can
@@ -2606,7 +2519,6 @@ _TERMINAL_INPUT_MODE_RESET_SEQ = (
     "\x1b[0m"      # reset text attributes
     "\x1b[?25h"    # ensure cursor visible
 )
-
 
 def _preserve_ctrl_enter_newline() -> bool:
     """Detect environments where Ctrl+Enter must produce a newline, not submit.
@@ -2645,7 +2557,6 @@ def _preserve_ctrl_enter_newline() -> bool:
             continue
     return False
 
-
 def _bind_prompt_submit_keys(kb, handler) -> None:
     """Bind terminal Enter forms to the submit handler.
 
@@ -2664,14 +2575,12 @@ def _bind_prompt_submit_keys(kb, handler) -> None:
     if sys.platform != "win32" and not _preserve_ctrl_enter_newline():
         kb.add("c-j")(handler)
 
-
 def _disable_prompt_toolkit_cpr_warning(app) -> None:
     """Let prompt_toolkit fall back from CPR without printing into the prompt."""
     try:
         app.renderer.cpr_not_supported_callback = None
     except Exception:
         pass
-
 
 def _strip_leaked_terminal_responses_with_meta(text: str) -> tuple[str, bool]:
     """Strip leaked terminal control-response sequences from user input.
@@ -2715,12 +2624,10 @@ def _strip_leaked_terminal_responses_with_meta(text: str) -> tuple[str, bool]:
 
     return text, had_mouse_reports
 
-
 def _strip_leaked_terminal_responses(text: str) -> str:
     """Compatibility wrapper returning only cleaned text."""
     cleaned, _ = _strip_leaked_terminal_responses_with_meta(text)
     return cleaned
-
 
 def _collect_query_images(query: str | None, image_arg: str | None = None) -> tuple[str, list[Path]]:
     """Collect local image attachments for single-query CLI flows."""
@@ -2750,7 +2657,6 @@ def _collect_query_images(query: str | None, image_arg: str | None = None) -> tu
         seen.add(key)
         deduped.append(img)
     return message, deduped
-
 
 class ChatConsole:
     """Rich Console adapter for prompt_toolkit's patch_stdout context.
@@ -2819,8 +2725,6 @@ HERMES_CADUCEUS = """[#CD7F32]⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⡀⠀⣀⣀�
 [#B8860B]⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠳⠈⣡⠞⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀[/]
 [#B8860B]⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀[/]"""
 
-
-
 def _build_compact_banner() -> str:
     """Build a compact banner that fits the current terminal width."""
     try:
@@ -2869,8 +2773,6 @@ def _build_compact_banner() -> str:
         f"[bold {border_color}]╚{bar}╝[/]\n"
     )
 
-
-
 # ============================================================================
 # Slash-command detection helper
 # ============================================================================
@@ -2891,7 +2793,6 @@ def _looks_like_slash_command(text: str) -> bool:
     # After stripping the leading /, a command name has no slashes.
     # A path like /Users/foo/bar.md always does.
     return "/" not in first_word[1:]
-
 
 # ============================================================================
 def save_config_value(key_path: str, value: any) -> bool:
@@ -2933,9 +2834,6 @@ def save_config_value(key_path: str, value: any) -> bool:
     except Exception as e:
         logger.error("Failed to save config: %s", e)
         return False
-
-
-
 
 # ============================================================================
 # HermesCLI Class
@@ -3601,7 +3499,6 @@ class HermesCLI:
             snapshot["active_background_processes"] = process_registry.count_running()
         except Exception:
             pass
-
 
         if not agent:
             return snapshot
@@ -12304,7 +12201,6 @@ class HermesCLI:
                         width=self._scrollback_box_width(),
                     ))
 
-
             # Play terminal bell when agent finishes (if enabled).
             # Works over SSH — the bell propagates to the user's terminal.
             if self.bell_on_complete:
@@ -12326,7 +12222,6 @@ class HermesCLI:
             # Skip batch TTS when streaming TTS already handled it
             if self._voice_tts and response and not use_streaming_tts:
                 self._voice_speak_response_async(response)
-
 
             # Re-queue the interrupt message (and any that arrived while we were
             # processing the first) as the next prompt for process_loop.
@@ -13734,7 +13629,6 @@ class HermesCLI:
         # Create the input area with multiline (Alt+Enter), autocomplete, and paste handling
         from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
 
-
         _completer = SlashCommandCompleter(
             command_filter=cli_ref._command_available,
         )
@@ -15062,7 +14956,6 @@ class HermesCLI:
             from hermes_cli.relaunch import relaunch
             relaunch(self._pending_relaunch, preserve_inherited=False)
 
-
 # ============================================================================
 # Main Entry Point
 # ============================================================================
@@ -15155,7 +15048,6 @@ def _run_kanban_goal_loop_q(cli: "HermesCLI", first_response: str) -> None:
         first_response=first_response or "",
         log=lambda m: logger.info("%s", m),
     )
-
 
 def main(
     query: str = None,
@@ -15616,7 +15508,6 @@ def main(
     
     # Run interactive mode
     cli.run()
-
 
 if __name__ == "__main__":
     import fire

@@ -68,7 +68,6 @@ if TYPE_CHECKING:
 
 _OPENAI_CLS_CACHE: Optional[type] = None
 
-
 def _load_openai_cls() -> type:
     """Import and cache ``openai.OpenAI``."""
     global _OPENAI_CLS_CACHE
@@ -76,7 +75,6 @@ def _load_openai_cls() -> type:
         from openai import OpenAI as _cls
         _OPENAI_CLS_CACHE = _cls
     return _OPENAI_CLS_CACHE
-
 
 class _OpenAIProxy:
     """Module-level proxy that looks like the ``openai.OpenAI`` class.
@@ -96,7 +94,6 @@ class _OpenAIProxy:
     def __repr__(self):
         return "<lazy openai.OpenAI proxy>"
 
-
 OpenAI = _OpenAIProxy()  # module-level name, resolves lazily on call/isinstance
 
 from hermes_cli.config import get_hermes_home
@@ -105,14 +102,12 @@ from utils import base_url_host_matches, base_url_hostname, normalize_proxy_env_
 
 logger = logging.getLogger(__name__)
 
-
 def _safe_isinstance(obj: Any, maybe_type: Any) -> bool:
     """Return False instead of raising when a patched symbol is not a type."""
     try:
         return isinstance(obj, maybe_type)
     except TypeError:
         return False
-
 
 def _extract_url_query_params(url: str):
     """Extract query params from URL, return (clean_url, default_query dict or None)."""
@@ -122,7 +117,6 @@ def _extract_url_query_params(url: str):
         params = {k: v[0] for k, v in parse_qs(parsed.query).items()}
         return clean, params
     return url, None
-
 
 # Module-level flag: only warn once per process about stale OPENAI_BASE_URL.
 _stale_base_url_warned = False
@@ -148,18 +142,12 @@ _PROVIDER_ALIASES = {
     "minimax_cn": "minimax-cn",
     "claude": "anthropic",
     "claude-code": "anthropic",
-    "github": "copilot",
-    "github-copilot": "copilot",
-    "github-model": "copilot",
-    "github-models": "copilot",
-    "github-copilot-acp": "copilot-acp",
     "copilot-acp-agent": "copilot-acp",
     "tencent": "tencent-tokenhub",
     "tokenhub": "tencent-tokenhub",
     "tencent-cloud": "tencent-tokenhub",
     "tencentmaas": "tencent-tokenhub",
 }
-
 
 def _normalize_aux_provider(provider: Optional[str]) -> str:
     normalized = (provider or "auto").strip().lower()
@@ -180,7 +168,6 @@ def _normalize_aux_provider(provider: Optional[str]) -> str:
             return "custom"
     return _PROVIDER_ALIASES.get(normalized, normalized)
 
-
 # Sentinel: when returned by _fixed_temperature_for_model(), callers must
 # strip the ``temperature`` key from API kwargs entirely so the provider's
 # server-side default applies.  Kimi/Moonshot models manage temperature
@@ -188,18 +175,15 @@ def _normalize_aux_provider(provider: Optional[str]) -> str:
 # with gateway-side mode selection (thinking → 1.0, non-thinking → 0.6).
 OMIT_TEMPERATURE: object = object()
 
-
 def _is_kimi_model(model: Optional[str]) -> bool:
     """True for any Kimi / Moonshot model that manages temperature server-side."""
     bare = (model or "").strip().lower().rsplit("/", 1)[-1]
     return bare.startswith("kimi-") or bare == "kimi"
 
-
 def _is_arcee_trinity_thinking(model: Optional[str]) -> bool:
     """True for Arcee Trinity Large Thinking (direct or via OpenRouter)."""
     bare = (model or "").strip().lower().rsplit("/", 1)[-1]
     return bare == "trinity-large-thinking"
-
 
 def _fixed_temperature_for_model(
     model: Optional[str],
@@ -221,7 +205,6 @@ def _fixed_temperature_for_model(
     if _is_arcee_trinity_thinking(model):
         return 0.5
     return None
-
 
 def _compression_threshold_for_model(model: Optional[str]) -> Optional[float]:
     """Return a context-compression threshold override for specific models.
@@ -252,7 +235,6 @@ def _get_aux_model_for_provider(provider_id: str) -> str:
     except Exception:
         pass
     return _API_KEY_PROVIDER_AUX_MODELS_FALLBACK.get(provider_id, "")
-
 
 # Fallback for providers not yet migrated to ProviderProfile.default_aux_model,
 # plus providers we intentionally keep pinned here (e.g. Anthropic predates
@@ -312,7 +294,6 @@ _OR_HEADERS_BASE = {
 # Truthy values for boolean env-var parsing.
 _TRUTHY_ENV_VALUES = frozenset({"1", "true", "yes", "on"})
 
-
 def build_or_headers(or_config: dict | None = None) -> dict:
     """Build OpenRouter headers, optionally including response-cache headers.
 
@@ -364,21 +345,17 @@ def build_or_headers(or_config: dict | None = None) -> dict:
 
     return headers
 
-
 # NVIDIA NIM cloud billing attribution.  Keep this host-gated because the
 # nvidia provider also supports local/on-prem NIM endpoints via NVIDIA_BASE_URL.
 _NVIDIA_NIM_CLOUD_HEADERS = {
     "X-BILLING-INVOKE-ORIGIN": "HermesAgent",
 }
 
-
 def build_nvidia_nim_headers(base_url: str | None) -> dict:
     """Return NVIDIA NIM cloud attribution headers for build.nvidia.com traffic."""
     if base_url_host_matches(str(base_url or ""), "integrate.api.nvidia.com"):
         return dict(_NVIDIA_NIM_CLOUD_HEADERS)
     return {}
-
-
 
 # Nous Portal extra_body for product attribution.
 # Callers should pass this as extra_body in chat.completions.create()
@@ -408,7 +385,6 @@ _AUTH_JSON_PATH = get_hermes_home() / "auth.json"
 # they want explicitly (from config.yaml model.model, auxiliary.<task>.model,
 # or the user's active Codex model selection).
 _CODEX_AUX_BASE_URL = "https://chatgpt.com/backend-api/codex"
-
 
 def _codex_cloudflare_headers(access_token: str) -> Dict[str, str]:
     """Headers required to avoid Cloudflare 403s on chatgpt.com/backend-api/codex.
@@ -448,7 +424,6 @@ def _codex_cloudflare_headers(access_token: str) -> Dict[str, str]:
         pass
     return headers
 
-
 def _to_openai_base_url(base_url: str) -> str:
     """Normalize an Anthropic-style base URL to OpenAI-compatible format.
 
@@ -478,7 +453,6 @@ def _to_openai_base_url(base_url: str) -> str:
         return rewritten
     return url
 
-
 class _ServerCredential:
     """Minimal credential container — replaces PooledCredential for server deployments.
     Reads api_key and base_url directly from config/env, no credential pool needed."""
@@ -496,7 +470,6 @@ class _ServerCredential:
     @property
     def runtime_base_url(self) -> str:
         return self.inference_base_url or self.base_url
-
 
 def _resolve_server_credential(provider: str) -> Tuple[bool, Optional[_ServerCredential]]:
     """Resolve credentials for a provider from config/env — no credential pool.
@@ -563,7 +536,6 @@ def _resolve_server_credential(provider: str) -> Tuple[bool, Optional[_ServerCre
 
     return True, _ServerCredential(access_token=api_key, base_url=base_url)
 
-
 def _select_pool_entry(provider: str) -> Tuple[bool, Optional[Any]]:
     """Return (has_credential, credential_entry). Uses simple config/env resolution."""
     try:
@@ -572,12 +544,10 @@ def _select_pool_entry(provider: str) -> Tuple[bool, Optional[Any]]:
         logger.debug("Auxiliary client: could not resolve credential for %s: %s", provider, exc)
         return False, None
 
-
 def _peek_pool_entry(provider: str) -> Optional[Any]:
     """Best-effort credential peek without mutation."""
     has_cred, entry = _select_pool_entry(provider)
     return entry if has_cred else None
-
 
 def _pool_runtime_api_key(entry: Any) -> str:
     if entry is None:
@@ -586,7 +556,6 @@ def _pool_runtime_api_key(entry: Any) -> str:
     # provider-specific fallback (e.g. agent_key for nous).
     key = getattr(entry, "runtime_api_key", None) or getattr(entry, "access_token", "")
     return str(key or "").strip()
-
 
 def _pool_runtime_base_url(entry: Any, fallback: str = "") -> str:
     if entry is None:
@@ -601,12 +570,10 @@ def _pool_runtime_base_url(entry: Any, fallback: str = "") -> str:
     )
     return str(url or "").strip().rstrip("/")
 
-
 # ── Codex Responses → chat.completions adapter ─────────────────────────────
 # All auxiliary consumers call client.chat.completions.create(**kwargs) and
 # read response.choices[0].message.content. This adapter translates those
 # calls to the Codex Responses API so callers don't need any changes.
-
 
 def _convert_content_for_responses(content: Any) -> Any:
     """Convert chat.completions content to Responses API format.
@@ -654,7 +621,6 @@ def _convert_content_for_responses(content: Any) -> Any:
                 converted.append({"type": "input_text", "text": text})
 
     return converted or ""
-
 
 class _CodexCompletionsAdapter:
     """Drop-in shim that accepts chat.completions.create() kwargs and
@@ -931,13 +897,11 @@ class _CodexCompletionsAdapter:
             usage=usage,
         )
 
-
 class _CodexChatShim:
     """Wraps the adapter to provide client.chat.completions.create()."""
 
     def __init__(self, adapter: _CodexCompletionsAdapter):
         self.completions = adapter
-
 
 class CodexAuxiliaryClient:
     """OpenAI-client-compatible wrapper that routes through Codex Responses API.
@@ -956,7 +920,6 @@ class CodexAuxiliaryClient:
     def close(self):
         self._real_client.close()
 
-
 class _AsyncCodexCompletionsAdapter:
     """Async version of the Codex Responses adapter.
 
@@ -971,11 +934,9 @@ class _AsyncCodexCompletionsAdapter:
         import asyncio
         return await asyncio.to_thread(self._sync.create, **kwargs)
 
-
 class _AsyncCodexChatShim:
     def __init__(self, adapter: _AsyncCodexCompletionsAdapter):
         self.completions = adapter
-
 
 class AsyncCodexAuxiliaryClient:
     """Async-compatible wrapper matching AsyncOpenAI.chat.completions.create()."""
@@ -994,7 +955,6 @@ class AsyncCodexAuxiliaryClient:
         # subsequent async aux call with 'Connection error' until the
         # gateway restarts.
         self._real_client = sync_wrapper._real_client
-
 
 class _AnthropicCompletionsAdapter:
     """OpenAI-client-compatible adapter for Anthropic Messages API."""
@@ -1086,11 +1046,9 @@ class _AnthropicCompletionsAdapter:
             usage=usage,
         )
 
-
 class _AnthropicChatShim:
     def __init__(self, adapter: _AnthropicCompletionsAdapter):
         self.completions = adapter
-
 
 class AnthropicAuxiliaryClient:
     """OpenAI-client-compatible wrapper over a native Anthropic client."""
@@ -1107,7 +1065,6 @@ class AnthropicAuxiliaryClient:
         if callable(close_fn):
             close_fn()
 
-
 class _AsyncAnthropicCompletionsAdapter:
     def __init__(self, sync_adapter: _AnthropicCompletionsAdapter):
         self._sync = sync_adapter
@@ -1116,11 +1073,9 @@ class _AsyncAnthropicCompletionsAdapter:
         import asyncio
         return await asyncio.to_thread(self._sync.create, **kwargs)
 
-
 class _AsyncAnthropicChatShim:
     def __init__(self, adapter: _AsyncAnthropicCompletionsAdapter):
         self.completions = adapter
-
 
 class AsyncAnthropicAuxiliaryClient:
     def __init__(self, sync_wrapper: "AnthropicAuxiliaryClient"):
@@ -1132,7 +1087,6 @@ class AsyncAnthropicAuxiliaryClient:
         # See AsyncCodexAuxiliaryClient: mirror _real_client so cache
         # eviction on a poisoned underlying client also drops this entry.
         self._real_client = sync_wrapper._real_client
-
 
 def _endpoint_speaks_anthropic_messages(base_url: str) -> bool:
     """True if the endpoint at ``base_url`` speaks the Anthropic Messages
@@ -1160,7 +1114,6 @@ def _endpoint_speaks_anthropic_messages(base_url: str) -> bool:
     if hostname == "api.kimi.com" and "/coding" in normalized:
         return True
     return False
-
 
 def _maybe_wrap_anthropic(
     client_obj: Any,
@@ -1242,7 +1195,6 @@ def _maybe_wrap_anthropic(
         real_client, model, api_key, base_url, is_oauth=False,
     )
 
-
 def _read_nous_auth() -> Optional[dict]:
     """Read and validate ~/.hermes/auth.json for an active Nous provider.
 
@@ -1280,7 +1232,6 @@ def _read_nous_auth() -> Optional[dict]:
         logger.debug("Could not read Nous auth: %s", exc)
         return None
 
-
 def _nous_api_key(provider: dict) -> str:
     """Extract a usable Nous inference JWT from stored auth state."""
     import base64
@@ -1305,11 +1256,9 @@ def _nous_api_key(provider: dict) -> str:
             continue
     return ""
 
-
 def _nous_base_url() -> str:
     """Resolve the Nous inference base URL from env or default."""
     return os.getenv("NOUS_INFERENCE_BASE_URL", _NOUS_DEFAULT_BASE_URL)
-
 
 def _resolve_nous_runtime_api(*, force_refresh: bool = False) -> Optional[tuple[str, str]]:
     """Return fresh Nous runtime credentials when available.
@@ -1331,7 +1280,6 @@ def _resolve_nous_runtime_api(*, force_refresh: bool = False) -> Optional[tuple[
         return None
     base_url = str(nous.get("inference_base_url") or _nous_base_url()).rstrip("/")
     return api_key, base_url
-
 
 def _read_codex_access_token() -> Optional[str]:
     """Read a valid, non-expired Codex OAuth access token from Hermes auth store.
@@ -1374,7 +1322,6 @@ def _read_codex_access_token() -> Optional[str]:
     except Exception as exc:
         logger.debug("Could not read Codex auth for auxiliary client: %s", exc)
         return None
-
 
 def _resolve_api_key_provider() -> Tuple[Optional[OpenAI], Optional[str]]:
     """Try each API-key provider in PROVIDER_REGISTRY order.
@@ -1459,10 +1406,7 @@ def _resolve_api_key_provider() -> Tuple[Optional[OpenAI], Optional[str]]:
 
     return None, None
 
-
 # ── Provider resolution helpers ─────────────────────────────────────────────
-
-
 
 def _try_openrouter(explicit_api_key: str = None, model: str = None) -> Tuple[Optional[OpenAI], Optional[str]]:
     pool_present, entry = _select_pool_entry("openrouter")
@@ -1484,7 +1428,6 @@ def _try_openrouter(explicit_api_key: str = None, model: str = None) -> Tuple[Op
     return OpenAI(api_key=or_key, base_url=OPENROUTER_BASE_URL,
                    default_headers=build_or_headers()), model or _OPENROUTER_MODEL
 
-
 def _describe_openrouter_unavailable() -> str:
     """Return a more precise OpenRouter auth failure reason for logs."""
     pool_present, entry = _select_pool_entry("openrouter")
@@ -1496,7 +1439,6 @@ def _describe_openrouter_unavailable() -> str:
     if not str(os.getenv("OPENROUTER_API_KEY") or "").strip():
         return "OPENROUTER_API_KEY not set"
     return "no usable OpenRouter credentials found"
-
 
 def _try_nous(vision: bool = False) -> Tuple[Optional[OpenAI], Optional[str]]:
     # Check cross-session rate limit guard before attempting Nous —
@@ -1581,7 +1523,6 @@ def _try_nous(vision: bool = False) -> Tuple[Optional[OpenAI], Optional[str]]:
         model,
     )
 
-
 def _refresh_nous_recommended_model(
     *, vision: bool, stale_model: Optional[str]
 ) -> Optional[str]:
@@ -1622,7 +1563,6 @@ def _refresh_nous_recommended_model(
         return _NOUS_MODEL
     return None
 
-
 def _read_main_model() -> str:
     """Read the user's configured main model from config.yaml.
 
@@ -1652,7 +1592,6 @@ def _read_main_model() -> str:
         pass
     return ""
 
-
 def _read_main_provider() -> str:
     """Read the user's configured main provider from config.yaml.
 
@@ -1677,7 +1616,6 @@ def _read_main_provider() -> str:
         pass
     return ""
 
-
 # Process-local override set by AIAgent at session/turn start. Single-threaded
 # per turn — no lock needed. Cleared by ``clear_runtime_main()``.
 _RUNTIME_MAIN_PROVIDER: str = ""
@@ -1685,7 +1623,6 @@ _RUNTIME_MAIN_MODEL: str = ""
 _RUNTIME_MAIN_BASE_URL: str = ""
 _RUNTIME_MAIN_API_KEY: str = ""
 _RUNTIME_MAIN_API_MODE: str = ""
-
 
 def set_runtime_main(
     provider: str,
@@ -1714,7 +1651,6 @@ def set_runtime_main(
     _RUNTIME_MAIN_API_KEY = api_key.strip() if isinstance(api_key, str) else ""
     _RUNTIME_MAIN_API_MODE = (api_mode or "").strip()
 
-
 def clear_runtime_main() -> None:
     """Clear the runtime override (e.g. on session end)."""
     global _RUNTIME_MAIN_PROVIDER, _RUNTIME_MAIN_MODEL
@@ -1724,7 +1660,6 @@ def clear_runtime_main() -> None:
     _RUNTIME_MAIN_BASE_URL = ""
     _RUNTIME_MAIN_API_KEY = ""
     _RUNTIME_MAIN_API_MODE = ""
-
 
 def _resolve_custom_runtime() -> Tuple[Optional[str], Optional[str], Optional[str]]:
     """Resolve the active custom/main endpoint the same way the main CLI does.
@@ -1775,11 +1710,9 @@ def _resolve_custom_runtime() -> Tuple[Optional[str], Optional[str], Optional[st
 
     return custom_base, custom_key.strip(), custom_mode
 
-
 def _current_custom_base_url() -> str:
     custom_base, _, _ = _resolve_custom_runtime()
     return custom_base or ""
-
 
 def _validate_proxy_env_urls() -> None:
     """Fail fast with a clear error when proxy env vars have malformed URLs.
@@ -1809,7 +1742,6 @@ def _validate_proxy_env_urls() -> None:
                 "Fix or unset your proxy settings and try again."
             ) from exc
 
-
 def _validate_base_url(base_url: str) -> None:
     """Reject obviously broken custom endpoint URLs before they reach httpx."""
     from urllib.parse import urlparse
@@ -1826,7 +1758,6 @@ def _validate_base_url(base_url: str) -> None:
             f"Malformed custom endpoint URL: {candidate!r}. "
             "Run `hermes setup` or `hermes model` and enter a valid http(s) base URL."
         ) from exc
-
 
 def _try_custom_endpoint() -> Tuple[Optional[Any], Optional[str]]:
     runtime = _resolve_custom_runtime()
@@ -1871,7 +1802,6 @@ def _try_custom_endpoint() -> Tuple[Optional[Any], Optional[str]]:
     )
     return _fallback_client, model
 
-
 def _build_xai_oauth_aux_client(model: str) -> Tuple[Optional[Any], Optional[str]]:
     """Build a CodexAuxiliaryClient for an xAI Grok OAuth-authenticated session.
 
@@ -1896,7 +1826,6 @@ def _build_xai_oauth_aux_client(model: str) -> Tuple[Optional[Any], Optional[str
     logger.debug("Auxiliary client: xAI OAuth (%s via Responses API)", model)
     real_client = OpenAI(api_key=api_key, base_url=base_url)
     return CodexAuxiliaryClient(real_client, model), model
-
 
 def _build_codex_client(model: str) -> Tuple[Optional[Any], Optional[str]]:
     """Build a CodexAuxiliaryClient for an explicitly-requested model.
@@ -1937,7 +1866,6 @@ def _build_codex_client(model: str) -> Tuple[Optional[Any], Optional[str]]:
         default_headers=_codex_cloudflare_headers(codex_token),
     )
     return CodexAuxiliaryClient(real_client, model), model
-
 
 def _try_azure_foundry(
     *,
@@ -2052,7 +1980,6 @@ def _try_azure_foundry(
     # chat_completions — return the plain OpenAI client.
     return client, final_model
 
-
 def _try_anthropic(explicit_api_key: str = None) -> Tuple[Optional[Any], Optional[str]]:
     try:
         from agent.anthropic_adapter import build_anthropic_client, resolve_anthropic_token
@@ -2100,7 +2027,6 @@ def _try_anthropic(explicit_api_key: str = None) -> Tuple[Optional[Any], Optiona
         return None, None
     return AnthropicAuxiliaryClient(real_client, model, token, base_url, is_oauth=is_oauth), model
 
-
 _AUTO_PROVIDER_LABELS = {
     "_try_openrouter": "openrouter",
     "_try_nous": "nous",
@@ -2109,7 +2035,6 @@ _AUTO_PROVIDER_LABELS = {
 }
 
 _MAIN_RUNTIME_FIELDS = ("provider", "model", "base_url", "api_key", "api_mode", "auth_mode")
-
 
 def _normalize_main_runtime(main_runtime: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     """Return a sanitized copy of a live main-runtime override.
@@ -2136,7 +2061,6 @@ def _normalize_main_runtime(main_runtime: Optional[Dict[str, Any]]) -> Dict[str,
         normalized["provider"] = provider.lower()
     return normalized
 
-
 def _get_provider_chain() -> List[tuple]:
     """Return the ordered provider detection chain.
 
@@ -2156,7 +2080,6 @@ def _get_provider_chain() -> List[tuple]:
         ("local/custom", _try_custom_endpoint),
         ("api-key", _resolve_api_key_provider),
     ]
-
 
 # ── Auxiliary "recently 402'd" unhealthy-provider cache ────────────────────
 #
@@ -2194,7 +2117,6 @@ _AUX_UNHEALTHY_LABEL_ALIASES = {
     "codex": "openai-codex",
 }
 
-
 def _normalize_chain_label(provider: str) -> str:
     """Normalize a resolved_provider value to a chain label used by
     ``_get_provider_chain()``. Falls back to the lowercased input for
@@ -2205,7 +2127,6 @@ def _normalize_chain_label(provider: str) -> str:
         return ""
     p = str(provider).strip().lower()
     return _AUX_UNHEALTHY_LABEL_ALIASES.get(p, p)
-
 
 def _mark_provider_unhealthy(provider: str, ttl: Optional[float] = None) -> None:
     """Mark ``provider`` as recently-402'd, hidden from chain iteration
@@ -2225,7 +2146,6 @@ def _mark_provider_unhealthy(provider: str, ttl: Optional[float] = None) -> None
         time.strftime("%H:%M:%S", time.localtime(expires_at)),
     )
 
-
 def _is_provider_unhealthy(label: str) -> bool:
     """True iff ``label`` is in the unhealthy cache and the TTL hasn't expired.
     Lazily evicts expired entries so the cache stays small.
@@ -2240,7 +2160,6 @@ def _is_provider_unhealthy(label: str) -> bool:
         _aux_unhealthy_logged_at.pop(label, None)
         return False
     return True
-
 
 def _log_skip_unhealthy(label: str, task: Optional[str] = None) -> None:
     """Emit a single info-level log per minute when we skip an unhealthy
@@ -2257,13 +2176,11 @@ def _log_skip_unhealthy(label: str, task: Optional[str] = None) -> None:
             task or "call", label, max(0, int(expires_at - now)),
         )
 
-
 def _reset_aux_unhealthy_cache() -> None:
     """Clear the unhealthy cache. Used by tests and by a future explicit
     user trigger (e.g. ``hermes config aux reset``)."""
     _aux_unhealthy_until.clear()
     _aux_unhealthy_logged_at.clear()
-
 
 def _is_payment_error(exc: Exception) -> bool:
     """Detect payment/credit/quota exhaustion errors.
@@ -2304,11 +2221,9 @@ def _is_payment_error(exc: Exception) -> bool:
             return True
     return False
 
-
 def _nous_portal_account_has_fresh_paid_access() -> bool:
     """Server deployment: no Nous Portal. Always returns False."""
     return False
-
 
 def _is_rate_limit_error(exc: Exception) -> bool:
     """Detect rate-limit errors that warrant provider fallback.
@@ -2345,7 +2260,6 @@ def _is_rate_limit_error(exc: Exception) -> bool:
         )):
             return True
     return False
-
 
 def _is_connection_error(exc: Exception) -> bool:
     """Detect connection/network errors that warrant provider fallback.
@@ -2384,7 +2298,6 @@ def _is_connection_error(exc: Exception) -> bool:
         return True
     return False
 
-
 def _is_auth_error(exc: Exception) -> bool:
     """Detect auth failures that should trigger provider-specific refresh."""
     status = getattr(exc, "status_code", None)
@@ -2401,7 +2314,6 @@ def _is_auth_error(exc: Exception) -> bool:
     if "unauthenticated" in err_lower and "bad-credentials" in err_lower:
         return True
     return False
-
 
 def _is_unsupported_parameter_error(exc: Exception, param: str) -> bool:
     """Detect provider 400s for an unsupported request parameter.
@@ -2436,7 +2348,6 @@ def _is_unsupported_parameter_error(exc: Exception, param: str) -> bool:
         "invalid parameter",
     ))
 
-
 def _is_unsupported_temperature_error(exc: Exception) -> bool:
     """Back-compat wrapper: detect API errors where the model rejects ``temperature``.
 
@@ -2444,7 +2355,6 @@ def _is_unsupported_temperature_error(exc: Exception) -> bool:
     public symbol because existing tests and call sites import it by name.
     """
     return _is_unsupported_parameter_error(exc, "temperature")
-
 
 def _is_model_not_found_error(exc: Exception) -> bool:
     """Detect "the requested model doesn't exist" errors (404 / invalid model).
@@ -2485,7 +2395,6 @@ def _is_model_not_found_error(exc: Exception) -> bool:
         "unknown model",
     ))
 
-
 def _evict_cached_clients(provider: str) -> None:
     """Drop cached auxiliary clients for a provider so fresh creds are used."""
     normalized = _normalize_aux_provider(provider)
@@ -2505,7 +2414,6 @@ def _evict_cached_clients(provider: str) -> None:
                 except Exception:
                     pass
             _client_cache.pop(key, None)
-
 
 def _evict_cached_client_instance(target: Any) -> bool:
     """Drop the cache entry whose stored client is *target*.
@@ -2541,7 +2449,6 @@ def _evict_cached_client_instance(target: Any) -> bool:
                 evicted = True
     return evicted
 
-
 def _pool_cache_hint(
     provider: str,
     *,
@@ -2562,14 +2469,12 @@ def _pool_cache_hint(
         return ""
     return f"{normalized}:{entry_id}"
 
-
 def _pool_error_context(exc: Exception) -> Dict[str, Any]:
     status = getattr(exc, "status_code", None)
     payload: Dict[str, Any] = {"message": str(exc)}
     if status is not None:
         payload["status_code"] = status
     return payload
-
 
 def _recoverable_pool_provider(
     resolved_provider: str,
@@ -2613,11 +2518,9 @@ def _recoverable_pool_provider(
                 pass
     return None
 
-
 def _recover_provider_pool(provider: str, exc: Exception, *, failed_api_key: str = "") -> bool:
     """Server deployment: no credential pool rotation available. Always returns False."""
     return False
-
 
 def _retry_same_provider_sync(
     *,
@@ -2676,7 +2579,6 @@ def _retry_same_provider_sync(
         retry_client.chat.completions.create(**retry_kwargs), task,
     )
 
-
 async def _retry_same_provider_async(
     *,
     task: Optional[str],
@@ -2733,7 +2635,6 @@ async def _retry_same_provider_async(
         await retry_client.chat.completions.create(**retry_kwargs), task,
     )
 
-
 def _refresh_provider_credentials(provider: str) -> bool:
     """Refresh short-lived credentials for OAuth-backed auxiliary providers."""
     normalized = _normalize_aux_provider(provider)
@@ -2780,7 +2681,6 @@ def _refresh_provider_credentials(provider: str) -> bool:
         logger.debug("Auxiliary provider credential refresh failed for %s: %s", normalized, exc)
         return False
     return False
-
 
 def _try_payment_fallback(
     failed_provider: str,
@@ -2832,7 +2732,6 @@ def _try_payment_fallback(
     )
     return None, None, ""
 
-
 def _try_main_agent_model_fallback(
     failed_provider: str,
     task: str = None,
@@ -2880,7 +2779,6 @@ def _try_main_agent_model_fallback(
         task or "call", reason, failed_provider, label, resolved_model or main_model,
     )
     return client, resolved_model or main_model, label
-
 
 def _try_configured_fallback_chain(
     task: str,
@@ -2939,7 +2837,6 @@ def _try_configured_fallback_chain(
             task, ", ".join(tried),
         )
     return None, None, ""
-
 
 def _resolve_single_provider(
     provider: str,
@@ -3080,7 +2977,6 @@ def _resolve_auto(main_runtime: Optional[Dict[str, Any]] = None) -> Tuple[Option
                    ", ".join(tried))
     return None, None
 
-
 # ── Centralized Provider Router ─────────────────────────────────────────────
 #
 # resolve_provider_client() is the single entry point for creating a properly
@@ -3090,7 +2986,6 @@ def _resolve_auto(main_runtime: Optional[Dict[str, Any]] = None) -> Tuple[Option
 #
 # All auxiliary consumer code should go through this or the public helpers
 # below — never look up auth env vars ad-hoc.
-
 
 def _to_async_client(sync_client, model: str, is_vision: bool = False):
     """Convert a sync client to its async counterpart, preserving Codex routing.
@@ -3152,7 +3047,6 @@ def _to_async_client(sync_client, model: str, is_vision: bool = False):
             pass
     return AsyncOpenAI(**async_kwargs), model
 
-
 def _normalize_resolved_model(model_name: Optional[str], provider: str) -> Optional[str]:
     """Normalize a resolved model for the provider that will receive it."""
     if not model_name:
@@ -3163,7 +3057,6 @@ def _normalize_resolved_model(model_name: Optional[str], provider: str) -> Optio
         return normalize_model_for_provider(model_name, provider)
     except Exception:
         return model_name
-
 
 def resolve_provider_client(
     provider: str,
@@ -3760,7 +3653,7 @@ def resolve_provider_client(
                          "no AWS credentials found")
             return None, None
 
-        region = resolve_bedrock_region()
+        region = "us-east-1"  # Bedrock adapter removed
         default_model = "anthropic.claude-haiku-4-5-20251001-v1:0"
         final_model = _normalize_resolved_model(model or default_model, provider)
         try:
@@ -3794,7 +3687,6 @@ def resolve_provider_client(
                    pconfig.auth_type, provider)
     return None, None
 
-
 # ── Public API ──────────────────────────────────────────────────────────────
 
 def get_text_auxiliary_client(
@@ -3821,7 +3713,6 @@ def get_text_auxiliary_client(
         main_runtime=main_runtime,
     )
 
-
 def get_async_text_auxiliary_client(task: str = "", *, main_runtime: Optional[Dict[str, Any]] = None):
     """Return (async_client, model_slug) for async consumers.
 
@@ -3840,12 +3731,10 @@ def get_async_text_auxiliary_client(task: str = "", *, main_runtime: Optional[Di
         main_runtime=main_runtime,
     )
 
-
 _VISION_AUTO_PROVIDER_ORDER = (
     "openrouter",
     "nous",
 )
-
 
 def _main_model_supports_vision(provider: str, model: Optional[str]) -> bool:
     """Return True when ``provider``/``model`` is known to accept image input.
@@ -3877,10 +3766,8 @@ def _main_model_supports_vision(provider: str, model: Optional[str]) -> bool:
         return True
     return bool(supports)
 
-
 def _normalize_vision_provider(provider: Optional[str]) -> str:
     return _normalize_aux_provider(provider)
-
 
 def _resolve_strict_vision_backend(
     provider: str,
@@ -3904,10 +3791,8 @@ def _resolve_strict_vision_backend(
         return _try_custom_endpoint()
     return None, None
 
-
 def _strict_vision_backend_available(provider: str) -> bool:
     return _resolve_strict_vision_backend(provider)[0] is not None
-
 
 def get_available_vision_backends() -> List[str]:
     """Return the currently available vision backends in auto-selection order.
@@ -3932,7 +3817,6 @@ def get_available_vision_backends() -> List[str]:
         if p not in available and _strict_vision_backend_available(p):
             available.append(p)
     return available
-
 
 def resolve_vision_provider_client(
     provider: Optional[str] = None,
@@ -4100,7 +3984,6 @@ def resolve_vision_provider_client(
         return requested, None, None
     return requested, client, final_model
 
-
 def get_auxiliary_extra_body() -> dict:
     """Return extra_body kwargs for auxiliary API calls.
     
@@ -4108,7 +3991,6 @@ def get_auxiliary_extra_body() -> dict:
     by Nous Portal. Returns empty dict otherwise.
     """
     return {}
-
 
 def auxiliary_max_tokens_param(value: int) -> dict:
     """Return the correct max tokens kwarg for the auxiliary client's provider.
@@ -4127,7 +4009,6 @@ def auxiliary_max_tokens_param(value: int) -> dict:
             and base_url_hostname(custom_base) in {"api.openai.com", "api.githubcopilot.com"}):
         return {"max_completion_tokens": value}
     return {"max_tokens": value}
-
 
 # ── Centralized LLM Call API ────────────────────────────────────────────────
 #
@@ -4151,7 +4032,6 @@ _client_cache: Dict[tuple, tuple] = {}
 _client_cache_lock = threading.Lock()
 _CLIENT_CACHE_MAX_SIZE = 64  # safety belt — evict oldest when exceeded
 
-
 def _client_cache_key(
     provider: str,
     *,
@@ -4167,7 +4047,6 @@ def _client_cache_key(
     pool_hint = _pool_cache_hint(provider, main_runtime=main_runtime)
     return (provider, async_mode, base_url or "", api_key or "", api_mode or "", runtime_key, is_vision, pool_hint)
 
-
 def _store_cached_client(cache_key: tuple, client: Any, default_model: Optional[str], *, bound_loop: Any = None) -> None:
     with _client_cache_lock:
         old_entry = _client_cache.get(cache_key)
@@ -4180,7 +4059,6 @@ def _store_cached_client(cache_key: tuple, client: Any, default_model: Optional[
             except Exception:
                 pass
         _client_cache[cache_key] = (client, default_model, bound_loop)
-
 
 def _refresh_nous_auxiliary_client(
     *,
@@ -4225,7 +4103,6 @@ def _refresh_nous_auxiliary_client(
     _store_cached_client(cache_key, client, final_model, bound_loop=current_loop)
     return client, final_model
 
-
 def neuter_async_httpx_del() -> None:
     """Monkey-patch ``AsyncHttpxClientWrapper.__del__`` to be a no-op.
 
@@ -4258,7 +4135,6 @@ def neuter_async_httpx_del() -> None:
     except (ImportError, AttributeError):
         pass  # Graceful degradation if the SDK changes its internals
 
-
 def _force_close_async_httpx(client: Any) -> None:
     """Mark the httpx AsyncClient inside an AsyncOpenAI client as closed.
 
@@ -4277,7 +4153,6 @@ def _force_close_async_httpx(client: Any) -> None:
             inner._state = ClientState.CLOSED
     except Exception:
         pass
-
 
 def shutdown_cached_clients() -> None:
     """Close all cached clients (sync and async) to prevent event-loop errors.
@@ -4305,7 +4180,6 @@ def shutdown_cached_clients() -> None:
                 pass
         _client_cache.clear()
 
-
 def cleanup_stale_async_clients() -> None:
     """Force-close cached async clients whose event loop is closed.
 
@@ -4324,20 +4198,17 @@ def cleanup_stale_async_clients() -> None:
         for key in stale_keys:
             del _client_cache[key]
 
-
 def _is_openrouter_client(client: Any) -> bool:
     for obj in (client, getattr(client, "_client", None), getattr(client, "client", None)):
         if obj and base_url_host_matches(str(getattr(obj, "base_url", "") or ""), "openrouter.ai"):
             return True
     return False
 
-
 def _cached_client_accepts_slash_models(client: Any, cached_default: Optional[str]) -> bool:
     """Best-effort check for cached clients that accept ``vendor/model`` IDs."""
     if _is_openrouter_client(client):
         return True
     return bool(cached_default and "/" in cached_default)
-
 
 def _compat_model(client: Any, model: Optional[str], cached_default: Optional[str]) -> Optional[str]:
     """Keep slash-bearing model IDs only for cached clients that support them.
@@ -4347,7 +4218,6 @@ def _compat_model(client: Any, model: Optional[str], cached_default: Optional[st
     if model and "/" in model and not _cached_client_accepts_slash_models(client, cached_default):
         return cached_default
     return model or cached_default
-
 
 def _get_cached_client(
     provider: str,
@@ -4457,7 +4327,6 @@ def _get_cached_client(
                 client, default_model, _ = _client_cache[cache_key]
     return client, model or default_model
 
-
 # Aliases that target direct REST APIs not modeled as first-class providers
 # in PROVIDER_REGISTRY. Used for ``auxiliary.<task>.provider`` so users can
 # write the obvious name and have it resolve to a working ``custom`` endpoint
@@ -4473,7 +4342,6 @@ def _get_cached_client(
 _AUX_DIRECT_API_BASE_URLS: Dict[str, str] = {
     "openai": "https://api.openai.com/v1",
 }
-
 
 def _resolve_task_provider_model(
     task: str = None,
@@ -4552,9 +4420,7 @@ def _resolve_task_provider_model(
 
     return "auto", resolved_model, None, None, resolved_api_mode
 
-
 _DEFAULT_AUX_TIMEOUT = 30.0
-
 
 def _get_auxiliary_task_config(task: str) -> Dict[str, Any]:
     """Return the config dict for auxiliary.<task>, or {} when unavailable.
@@ -4582,7 +4448,6 @@ def _get_auxiliary_task_config(task: str) -> Dict[str, Any]:
 
     return task_config
 
-
 def _get_task_timeout(task: str, default: float = _DEFAULT_AUX_TIMEOUT) -> float:
     """Read timeout from auxiliary.{task}.timeout in config, falling back to *default*."""
     if not task:
@@ -4596,7 +4461,6 @@ def _get_task_timeout(task: str, default: float = _DEFAULT_AUX_TIMEOUT) -> float
             pass
     return default
 
-
 def _get_task_extra_body(task: str) -> Dict[str, Any]:
     """Read auxiliary.<task>.extra_body and return a shallow copy when valid."""
     task_config = _get_auxiliary_task_config(task)
@@ -4605,7 +4469,6 @@ def _get_task_extra_body(task: str) -> Dict[str, Any]:
         return dict(raw)
     return {}
 
-
 # ---------------------------------------------------------------------------
 # Anthropic-compatible endpoint detection + image block conversion
 # ---------------------------------------------------------------------------
@@ -4613,7 +4476,6 @@ def _get_task_extra_body(task: str) -> Dict[str, Any]:
 # Providers that use Anthropic-compatible endpoints (via OpenAI SDK wrapper).
 # Their image content blocks must use Anthropic format, not OpenAI format.
 _ANTHROPIC_COMPAT_PROVIDERS = frozenset({"minimax", "minimax-oauth", "minimax-cn"})
-
 
 def _is_anthropic_compat_endpoint(provider: str, base_url: str) -> bool:
     """Detect if an endpoint expects Anthropic-format content blocks.
@@ -4625,7 +4487,6 @@ def _is_anthropic_compat_endpoint(provider: str, base_url: str) -> bool:
         return True
     url_lower = (base_url or "").lower()
     return "/anthropic" in url_lower
-
 
 def _convert_openai_images_to_anthropic(messages: list) -> list:
     """Convert OpenAI ``image_url``/``video_url`` blocks to Anthropic format.
@@ -4709,8 +4570,6 @@ def _convert_openai_images_to_anthropic(messages: list) -> list:
                 new_content.append(block)
         converted.append({**msg, "content": new_content} if changed else msg)
     return converted
-
-
 
 def _build_call_kwargs(
     provider: str,
@@ -4796,7 +4655,6 @@ def _build_call_kwargs(
 
     return kwargs
 
-
 def _validate_llm_response(response: Any, task: str = None) -> Any:
     """Validate that an LLM response has the expected .choices[0].message shape.
 
@@ -4826,7 +4684,6 @@ def _validate_llm_response(response: Any, task: str = None) -> Any:
             f"adapter or custom endpoint compatibility."
         ) from exc
     return response
-
 
 def call_llm(
     task: str = None,
@@ -5275,7 +5132,6 @@ def call_llm(
                              exc_info=True)
         raise
 
-
 def extract_content_or_reasoning(response) -> str:
     """Extract content from an LLM response, falling back to reasoning fields.
 
@@ -5330,7 +5186,6 @@ def extract_content_or_reasoning(response) -> str:
         return "\n\n".join(reasoning_parts)
 
     return ""
-
 
 async def async_call_llm(
     task: str = None,

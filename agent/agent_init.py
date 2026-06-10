@@ -58,7 +58,6 @@ from utils import base_url_host_matches
 # from inside that module.)
 logger = logging.getLogger("run_agent")
 
-
 def _ra():
     """Lazy reference to ``run_agent`` so callers can patch
     ``run_agent.OpenAI`` / ``run_agent.cleanup_vm`` / ... and have those
@@ -67,19 +66,16 @@ def _ra():
     import run_agent
     return run_agent
 
-
 def _normalized_custom_base_url(value: Any) -> str:
     if not isinstance(value, str):
         return ""
     return value.strip().rstrip("/")
-
 
 def _custom_provider_model_matches(agent_model: str, entry: Dict[str, Any]) -> bool:
     provider_model = str(entry.get("model", "") or "").strip().lower()
     if not provider_model:
         return True
     return provider_model == str(agent_model or "").strip().lower()
-
 
 def _custom_provider_extra_body_for_agent(
     *,
@@ -113,7 +109,6 @@ def _custom_provider_extra_body_for_agent(
 
     return fallback
 
-
 def _merge_custom_provider_extra_body(agent, custom_providers: List[Dict[str, Any]]) -> None:
     extra_body = _custom_provider_extra_body_for_agent(
         provider=agent.provider,
@@ -131,7 +126,6 @@ def _merge_custom_provider_extra_body(agent, custom_providers: List[Dict[str, An
         merged_extra_body.update(existing_extra_body)
     overrides["extra_body"] = merged_extra_body
     agent.request_overrides = overrides
-
 
 def init_agent(
     agent,
@@ -1093,7 +1087,6 @@ def init_agent(
             pass  # Memory is optional -- don't break agent init
     
 
-
     # Memory provider plugin (external — one at a time, alongside built-in)
     # Reads memory.provider from config to select which plugin to activate.
     agent._memory_manager = None
@@ -1395,10 +1388,6 @@ def init_agent(
     # AFTER the custom_providers branch so per-model overrides aren't lost.
     agent._config_context_length = _config_context_length
 
-    agent._ensure_lmstudio_runtime_loaded(_config_context_length)
-
-
-
     # Select context engine: config-driven (like memory providers).
     # 1. Check config.yaml context.engine setting
     # 2. Check plugins/context_engine/<name>/ directory (repo-shipped)
@@ -1652,7 +1641,5 @@ def init_agent(
             "anthropic_base_url": agent._anthropic_base_url,
             "is_anthropic_oauth": agent._is_anthropic_oauth,
         })
-
-
 
 __all__ = ["init_agent"]

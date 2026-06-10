@@ -143,7 +143,6 @@ _DEEPSEEK_CANONICAL_MODELS: frozenset[str] = frozenset({
 # of ``deepseek-chat`` and must not be folded into it.
 _DEEPSEEK_V_SERIES_RE = re.compile(r"^deepseek-v\d+([-.].+)?$")
 
-
 def _normalize_for_deepseek(model_name: str) -> str:
     """Map a model input to a DeepSeek-accepted identifier.
 
@@ -178,7 +177,6 @@ def _normalize_for_deepseek(model_name: str) -> str:
 
     return "deepseek-chat"
 
-
 # ---------------------------------------------------------------------------
 # Helper utilities
 # ---------------------------------------------------------------------------
@@ -199,7 +197,6 @@ def _strip_vendor_prefix(model_name: str) -> str:
         return model_name.split("/", 1)[1]
     return model_name
 
-
 def _dots_to_hyphens(model_name: str) -> str:
     """Replace dots with hyphens in a model name.
 
@@ -207,7 +204,6 @@ def _dots_to_hyphens(model_name: str) -> str:
     ``claude-sonnet-4.6`` -> ``claude-sonnet-4-6``.
     """
     return model_name.replace(".", "-")
-
 
 def _normalize_provider_alias(provider_name: str) -> str:
     """Resolve provider aliases to Hermes' canonical ids."""
@@ -220,7 +216,6 @@ def _normalize_provider_alias(provider_name: str) -> str:
         return normalize_provider(raw)
     except Exception:
         return raw
-
 
 def _strip_matching_provider_prefix(model_name: str, target_provider: str) -> str:
     """Strip ``provider/`` only when the prefix matches the target provider.
@@ -241,7 +236,6 @@ def _strip_matching_provider_prefix(model_name: str, target_provider: str) -> st
     if normalized_prefix and normalized_prefix == normalized_target:
         return remainder.strip()
     return model_name
-
 
 def detect_vendor(model_name: str) -> Optional[str]:
     """Detect the vendor slug from a bare model name.
@@ -292,7 +286,6 @@ def detect_vendor(model_name: str) -> Optional[str]:
 
     return None
 
-
 def _prepend_vendor(model_name: str) -> str:
     """Prepend the detected ``vendor/`` prefix if missing.
 
@@ -317,7 +310,6 @@ def _prepend_vendor(model_name: str) -> str:
     if vendor:
         return f"{vendor}/{model_name}"
     return model_name
-
 
 # ---------------------------------------------------------------------------
 # Main normalisation entry point
@@ -464,7 +456,6 @@ def normalize_model_for_provider(model_input: str, target_provider: str) -> str:
 
     # --- Custom & all others: pass through as-is ---
     return name
-
 
 # ---------------------------------------------------------------------------
 # Batch / convenience helpers

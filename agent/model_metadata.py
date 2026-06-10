@@ -22,7 +22,6 @@ from hermes_constants import OPENROUTER_MODELS_URL
 
 logger = logging.getLogger(__name__)
 
-
 def _resolve_requests_verify() -> bool | str:
     """Resolve SSL verify setting for `requests` calls from env vars.
 
@@ -47,7 +46,7 @@ def _resolve_requests_verify() -> bool | str:
 _PROVIDER_PREFIXES: frozenset[str] = frozenset({
     "openrouter", "nous", "openai-codex", "copilot", "copilot-acp",
     "gemini", "ollama-cloud", "zai", "kimi-coding", "kimi-coding-cn", "stepfun", "minimax", "minimax-oauth", "minimax-cn", "anthropic", "deepseek",
-    "opencode-zen", "opencode-go", "kilocode", "alibaba", "novita",
+    
     "qwen-oauth",
     "xiaomi",
     "arcee",
@@ -59,7 +58,7 @@ _PROVIDER_PREFIXES: frozenset[str] = frozenset({
     "glm", "z-ai", "z.ai", "zhipu", "github", "github-copilot",
     "github-models", "kimi", "moonshot", "kimi-cn", "moonshot-cn", "claude", "deep-seek",
     "ollama",
-    "stepfun", "opencode", "zen", "go", "kilo", "dashscope", "aliyun", "qwen",
+    
     "mimo", "xiaomi-mimo",
     "tencent", "tokenhub", "tencent-cloud", "tencentmaas",
     "arcee-ai", "arceeai",
@@ -69,19 +68,16 @@ _PROVIDER_PREFIXES: frozenset[str] = frozenset({
     "qwen-portal", "novita-ai", "novitaai",
 })
 
-
 _OLLAMA_TAG_PATTERN = re.compile(
     r"^(\d+\.?\d*b|latest|stable|q\d|fp?\d|instruct|chat|coder|vision|text)",
     re.IGNORECASE,
 )
-
 
 # Tailscale's CGNAT range (RFC 6598). `ipaddress.is_private` excludes this
 # block, so without an explicit check Ollama reached over Tailscale (e.g.
 # `http://100.77.243.5:11434`) wouldn't be treated as local and its stream
 # read / stale timeouts wouldn't get auto-bumped. Built once at import time.
 _TAILSCALE_CGNAT = ipaddress.IPv4Network("100.64.0.0/10")
-
 
 def _strip_provider_prefix(model: str) -> str:
     """Strip a recognised provider prefix from a model string.
@@ -273,7 +269,6 @@ _GROK_EFFORT_CAPABLE_PREFIXES = (
     "grok-4.3",
 )
 
-
 def grok_supports_reasoning_effort(model: str) -> bool:
     """Return True when an xAI Grok model accepts ``reasoning.effort``.
 
@@ -290,7 +285,6 @@ def grok_supports_reasoning_effort(model: str) -> bool:
         if sep in name:
             name = name.rsplit(sep, 1)[-1]
     return any(name.startswith(prefix) for prefix in _GROK_EFFORT_CAPABLE_PREFIXES)
-
 
 _CONTEXT_LENGTH_KEYS = (
     "context_length",
@@ -322,10 +316,8 @@ _CONTAINER_LOCAL_SUFFIXES = (
     ".lima.internal",
 )
 
-
 def _normalize_base_url(base_url: str) -> str:
     return (base_url or "").strip().rstrip("/")
-
 
 def _auth_headers(api_key: str = "") -> Dict[str, str]:
     token = str(api_key or "").strip()
@@ -333,15 +325,12 @@ def _auth_headers(api_key: str = "") -> Dict[str, str]:
         return {}
     return {"Authorization": f"Bearer {token}"}
 
-
 def _is_openrouter_base_url(base_url: str) -> bool:
     return base_url_host_matches(base_url, "openrouter.ai")
-
 
 def _is_custom_endpoint(base_url: str) -> bool:
     normalized = _normalize_base_url(base_url)
     return bool(normalized) and not _is_openrouter_base_url(normalized)
-
 
 _URL_TO_PROVIDER: Dict[str, str] = {
     "api.openai.com": "openai",
@@ -370,9 +359,7 @@ _URL_TO_PROVIDER: Dict[str, str] = {
     # (often 8K) makes it unusable for Hermes' system prompt, but mapping
     # it here lets us recognize the endpoint and emit a targeted hint
     # instead of falling through the unknown-custom-endpoint path.
-    "models.inference.ai.azure.com": "copilot",
     "api.fireworks.ai": "fireworks",
-    "opencode.ai": "opencode-go",
     "api.x.ai": "xai",
     "integrate.api.nvidia.com": "nvidia",
     "api.xiaomimimo.com": "xiaomi",
@@ -394,7 +381,6 @@ try:
 except Exception:
     pass
 
-
 def _infer_provider_from_url(base_url: str) -> Optional[str]:
     """Infer the models.dev provider name from a base URL.
 
@@ -412,10 +398,8 @@ def _infer_provider_from_url(base_url: str) -> Optional[str]:
             return provider
     return None
 
-
 def _is_known_provider_base_url(base_url: str) -> bool:
     return _infer_provider_from_url(base_url) is not None
-
 
 def is_local_endpoint(base_url: str) -> bool:
     """Return True if base_url points to a local machine.
@@ -471,7 +455,6 @@ def is_local_endpoint(base_url: str) -> bool:
         except ValueError:
             pass
     return False
-
 
 def detect_local_server_type(base_url: str, api_key: str = "") -> Optional[str]:
     """Detect which local server is running at base_url by probing known endpoints.
@@ -533,7 +516,6 @@ def detect_local_server_type(base_url: str, api_key: str = "") -> Optional[str]:
 
     return None
 
-
 def _iter_nested_dicts(value: Any):
     if isinstance(value, dict):
         yield value
@@ -542,7 +524,6 @@ def _iter_nested_dicts(value: Any):
     elif isinstance(value, list):
         for item in value:
             yield from _iter_nested_dicts(item)
-
 
 def _coerce_reasonable_int(value: Any, minimum: int = 1024, maximum: int = 10_000_000) -> Optional[int]:
     try:
@@ -557,7 +538,6 @@ def _coerce_reasonable_int(value: Any, minimum: int = 1024, maximum: int = 10_00
         return result
     return None
 
-
 def _extract_first_int(payload: Dict[str, Any], keys: tuple[str, ...]) -> Optional[int]:
     keyset = {key.lower() for key in keys}
     for mapping in _iter_nested_dicts(payload):
@@ -569,14 +549,11 @@ def _extract_first_int(payload: Dict[str, Any], keys: tuple[str, ...]) -> Option
                 return coerced
     return None
 
-
 def _extract_context_length(payload: Dict[str, Any]) -> Optional[int]:
     return _extract_first_int(payload, _CONTEXT_LENGTH_KEYS)
 
-
 def _extract_max_completion_tokens(payload: Dict[str, Any]) -> Optional[int]:
     return _extract_first_int(payload, _MAX_COMPLETION_KEYS)
-
 
 def _extract_pricing(payload: Dict[str, Any]) -> Dict[str, Any]:
     novita_input = payload.get("input_token_price_per_m")
@@ -610,13 +587,11 @@ def _extract_pricing(payload: Dict[str, Any]) -> Dict[str, Any]:
             return pricing
     return {}
 
-
 def _add_model_aliases(cache: Dict[str, Dict[str, Any]], model_id: str, entry: Dict[str, Any]) -> None:
     cache[model_id] = entry
     if "/" in model_id:
         bare_model = model_id.split("/", 1)[1]
         cache.setdefault(bare_model, entry)
-
 
 def fetch_model_metadata(force_refresh: bool = False) -> Dict[str, Dict[str, Any]]:
     """Fetch model metadata from OpenRouter (cached for 1 hour)."""
@@ -652,7 +627,6 @@ def fetch_model_metadata(force_refresh: bool = False) -> Dict[str, Dict[str, Any
     except Exception as e:
         logger.warning(f"Failed to fetch model metadata from OpenRouter: {e}")
         return _model_metadata_cache or {}
-
 
 def fetch_endpoint_model_metadata(
     base_url: str,
@@ -797,7 +771,6 @@ def fetch_endpoint_model_metadata(
     _endpoint_model_metadata_cache_time[normalized] = time.time()
     return {}
 
-
 def _resolve_endpoint_context_length(
     model: str,
     base_url: str,
@@ -820,12 +793,10 @@ def _resolve_endpoint_context_length(
             return context_length
     return None
 
-
 def _get_context_cache_path() -> Path:
     """Return path to the persistent context length cache file."""
     from hermes_constants import get_hermes_home
     return get_hermes_home() / "context_length_cache.yaml"
-
 
 def _load_context_cache() -> Dict[str, int]:
     """Load the model+provider -> context_length cache from disk."""
@@ -839,7 +810,6 @@ def _load_context_cache() -> Dict[str, int]:
     except Exception as e:
         logger.debug("Failed to load context length cache: %s", e)
         return {}
-
 
 def save_context_length(model: str, base_url: str, length: int) -> None:
     """Persist a discovered context length for a model+provider combo.
@@ -861,13 +831,11 @@ def save_context_length(model: str, base_url: str, length: int) -> None:
     except Exception as e:
         logger.debug("Failed to save context length cache: %s", e)
 
-
 def get_cached_context_length(model: str, base_url: str) -> Optional[int]:
     """Look up a previously discovered context length for model+provider."""
     key = f"{model}@{base_url}"
     cache = _load_context_cache()
     return cache.get(key)
-
 
 def _invalidate_cached_context_length(model: str, base_url: str) -> None:
     """Drop a stale cache entry so it gets re-resolved on the next lookup."""
@@ -884,14 +852,12 @@ def _invalidate_cached_context_length(model: str, base_url: str) -> None:
     except Exception as e:
         logger.debug("Failed to invalidate context length cache entry %s: %s", key, e)
 
-
 def get_next_probe_tier(current_length: int) -> Optional[int]:
     """Return the next lower probe tier, or None if already at minimum."""
     for tier in CONTEXT_PROBE_TIERS:
         if tier < current_length:
             return tier
     return None
-
 
 def parse_context_limit_from_error(error_msg: str) -> Optional[int]:
     """Try to extract the actual context limit from an API error message.
@@ -920,7 +886,6 @@ def parse_context_limit_from_error(error_msg: str) -> Optional[int]:
                 return limit
     return None
 
-
 def get_context_length_from_provider_error(
     error_msg: str,
     current_context_length: int,
@@ -939,7 +904,6 @@ def get_context_length_from_provider_error(
     if parsed_limit < current_context_length:
         return parsed_limit
     return None
-
 
 def parse_available_output_tokens_from_error(error_msg: str) -> Optional[int]:
     """Detect an "output cap too large" error and return how many output tokens are available.
@@ -984,7 +948,6 @@ def parse_available_output_tokens_from_error(error_msg: str) -> Optional[int]:
                 return tokens
     return None
 
-
 def _model_id_matches(candidate_id: str, lookup_model: str) -> bool:
     """Return True if *candidate_id* (from server) matches *lookup_model* (configured).
 
@@ -1002,7 +965,6 @@ def _model_id_matches(candidate_id: str, lookup_model: str) -> bool:
     if "/" in candidate_id and candidate_id.rsplit("/", 1)[1] == lookup_model:
         return True
     return False
-
 
 def query_ollama_num_ctx(model: str, base_url: str, api_key: str = "") -> Optional[int]:
     """Query an Ollama server for the model's context length.
@@ -1057,7 +1019,6 @@ def query_ollama_num_ctx(model: str, base_url: str, api_key: str = "") -> Option
     except Exception:
         pass
     return None
-
 
 def _query_ollama_api_show(model: str, base_url: str, api_key: str = "") -> Optional[int]:
     """Query an Ollama server's native ``/api/show`` for context length.
@@ -1119,7 +1080,6 @@ def _query_ollama_api_show(model: str, base_url: str, api_key: str = "") -> Opti
         pass
     return None
 
-
 def _model_name_suggests_kimi(model: str) -> bool:
     """Return True if the model name looks like a Kimi-family model.
 
@@ -1130,7 +1090,6 @@ def _model_name_suggests_kimi(model: str) -> bool:
     """
     lower = model.lower()
     return lower.startswith("kimi") or "moonshot" in lower
-
 
 def _model_name_suggests_minimax_m3(model: str) -> bool:
     """Return True if the model name looks like MiniMax M3.
@@ -1143,7 +1102,6 @@ def _model_name_suggests_minimax_m3(model: str) -> bool:
     """
     return "minimax-m3" in model.lower()
 
-
 def _model_name_suggests_grok_4_3(model: str) -> bool:
     """Return True if the model name looks like a Grok 4.3 variant.
 
@@ -1154,7 +1112,6 @@ def _model_name_suggests_grok_4_3(model: str) -> bool:
     on 2026-05-15.
     """
     return "grok-4.3" in model.lower()
-
 
 def _query_local_context_length(model: str, base_url: str, api_key: str = "") -> Optional[int]:
     """Query a local server for the model's context length."""
@@ -1249,7 +1206,6 @@ def _query_local_context_length(model: str, base_url: str, api_key: str = "") ->
 
     return None
 
-
 def _normalize_model_version(model: str) -> str:
     """Normalize version separators for matching.
 
@@ -1258,7 +1214,6 @@ def _normalize_model_version(model: str) -> str:
     Normalize both to dashes for comparison.
     """
     return model.replace(".", "-")
-
 
 def _query_anthropic_context_length(model: str, base_url: str, api_key: str) -> Optional[int]:
     """Query Anthropic's /v1/models endpoint for context length.
@@ -1290,7 +1245,6 @@ def _query_anthropic_context_length(model: str, base_url: str, api_key: str) -> 
         logger.debug("Anthropic /v1/models query failed: %s", e)
     return None
 
-
 # Known ChatGPT Codex OAuth context windows (observed via live
 # chatgpt.com/backend-api/codex/models probe, Apr 2026). These are the
 # `context_window` values, which are what Codex actually enforces — the
@@ -1317,11 +1271,9 @@ _CODEX_OAUTH_CONTEXT_FALLBACK: Dict[str, int] = {
     "gpt-5": 272_000,
 }
 
-
 _codex_oauth_context_cache: Dict[str, int] = {}
 _codex_oauth_context_cache_time: float = 0.0
 _CODEX_OAUTH_CONTEXT_CACHE_TTL = 3600  # 1 hour
-
 
 def _fetch_codex_oauth_context_lengths(access_token: str) -> Dict[str, int]:
     """Probe the ChatGPT Codex /models endpoint for per-slug context windows.
@@ -1373,7 +1325,6 @@ def _fetch_codex_oauth_context_lengths(access_token: str) -> Dict[str, int]:
         _codex_oauth_context_cache_time = now
     return result
 
-
 def _resolve_codex_oauth_context_length(
     model: str, access_token: str = ""
 ) -> Optional[int]:
@@ -1405,7 +1356,6 @@ def _resolve_codex_oauth_context_length(
             return ctx
 
     return None
-
 
 def _resolve_nous_context_length(
     model: str,
@@ -1479,7 +1429,6 @@ def _resolve_nous_context_length(
                     return ctx, "openrouter"
 
     return None, ""
-
 
 def get_model_context_length(
     model: str,
@@ -1793,7 +1742,6 @@ def get_model_context_length(
     # 10. Default fallback — 256K
     return DEFAULT_FALLBACK_CONTEXT
 
-
 def estimate_tokens_rough(text: str) -> int:
     """Rough token estimate (~4 chars/token) for pre-flight checks.
 
@@ -1804,7 +1752,6 @@ def estimate_tokens_rough(text: str) -> int:
     if not text:
         return 0
     return (len(text) + 3) // 4
-
 
 def estimate_messages_tokens_rough(messages: List[Dict[str, Any]]) -> int:
     """Rough token estimate for a message list (pre-flight only).
@@ -1821,7 +1768,6 @@ def estimate_messages_tokens_rough(messages: List[Dict[str, Any]]) -> int:
         total_chars += _estimate_message_chars(msg)
         image_tokens += _count_image_tokens(msg, _IMAGE_TOKEN_COST)
     return ((total_chars + 3) // 4) + image_tokens
-
 
 def _count_image_tokens(msg: Dict[str, Any], cost_per_image: int) -> int:
     """Count image-like content parts in a message; return their token cost."""
@@ -1847,7 +1793,6 @@ def _count_image_tokens(msg: Dict[str, Any], cost_per_image: int) -> int:
                 if isinstance(part, dict) and part.get("type") in {"image", "image_url"}:
                     count += 1
     return count * cost_per_image
-
 
 def _estimate_message_chars(msg: Dict[str, Any]) -> int:
     """Char count for token estimation, excluding base64 image data.
@@ -1880,7 +1825,6 @@ def _estimate_message_chars(msg: Dict[str, Any]) -> int:
         else:
             shadow[k] = v
     return len(str(shadow))
-
 
 def estimate_request_tokens_rough(
     messages: List[Dict[str, Any]],

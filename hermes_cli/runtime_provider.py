@@ -31,15 +31,12 @@ from hermes_cli.config import get_compatible_custom_providers, load_config
 from hermes_constants import OPENROUTER_BASE_URL
 from utils import base_url_host_matches, base_url_hostname
 
-
 def _normalize_custom_provider_name(value: str) -> str:
     return value.strip().lower().replace(" ", "-")
-
 
 def _loopback_hostname(host: str) -> bool:
     h = (host or "").lower().rstrip(".")
     return h in {"localhost", "127.0.0.1", "::1", "0.0.0.0"}
-
 
 def _config_base_url_trustworthy_for_bare_custom(cfg_base_url: str, cfg_provider: str) -> bool:
     """Decide whether ``model.base_url`` may back bare ``custom`` runtime resolution.
@@ -70,7 +67,6 @@ def _config_base_url_trustworthy_for_bare_custom(cfg_base_url: str, cfg_provider
         return False
     return _loopback_hostname(base_url_hostname(bu))
 
-
 def _detect_api_mode_for_url(base_url: str) -> Optional[str]:
     """Auto-detect api_mode from the resolved base URL.
 
@@ -96,7 +92,6 @@ def _detect_api_mode_for_url(base_url: str) -> Optional[str]:
     if hostname == "api.kimi.com" and "/coding" in normalized:
         return "anthropic_messages"
     return None
-
 
 def _host_derived_api_key(base_url: str) -> str:
     """Look up `<VENDOR>_API_KEY` in the env, derived from the base URL host.
@@ -154,7 +149,6 @@ def _host_derived_api_key(base_url: str) -> str:
     env_name = f"{sanitized}_API_KEY"
     return (os.getenv(env_name, "") or "").strip()
 
-
 def _auto_detect_local_model(base_url: str) -> str:
     """Query a local server for its model name when only one model is loaded."""
     if not base_url:
@@ -177,7 +171,6 @@ def _auto_detect_local_model(base_url: str) -> str:
         logger.debug("Auto-detect model from %s failed: %s", base_url, exc)
     return ""
 
-
 def _get_model_config() -> Dict[str, Any]:
     config = load_config()
     model_cfg = config.get("model")
@@ -199,7 +192,6 @@ def _get_model_config() -> Dict[str, Any]:
         return {"default": model_cfg.strip()}
     return {}
 
-
 def _provider_supports_explicit_api_mode(provider: Optional[str], configured_provider: Optional[str] = None) -> bool:
     """Check whether a persisted api_mode should be honored for a given provider.
 
@@ -215,7 +207,6 @@ def _provider_supports_explicit_api_mode(provider: Optional[str], configured_pro
     if normalized_provider == "custom":
         return normalized_configured == "custom" or normalized_configured.startswith("custom:")
     return normalized_configured == normalized_provider
-
 
 def _copilot_runtime_api_mode(model_cfg: Dict[str, Any], api_key: str) -> str:
     configured_provider = str(model_cfg.get("provider") or "").strip().lower()
@@ -234,7 +225,6 @@ def _copilot_runtime_api_mode(model_cfg: Dict[str, Any], api_key: str) -> str:
     except Exception:
         return "chat_completions"
 
-
 _VALID_API_MODES = {
     "chat_completions",
     "codex_responses",
@@ -248,7 +238,6 @@ _VALID_API_MODES = {
     "codex_app_server",
 }
 
-
 def _parse_api_mode(raw: Any) -> Optional[str]:
     """Validate an api_mode value from config. Returns None if invalid."""
     if isinstance(raw, str):
@@ -256,7 +245,6 @@ def _parse_api_mode(raw: Any) -> Optional[str]:
         if normalized in _VALID_API_MODES:
             return normalized
     return None
-
 
 def _maybe_apply_codex_app_server_runtime(
     *,
@@ -282,7 +270,6 @@ def _maybe_apply_codex_app_server_runtime(
     if runtime == "codex_app_server":
         return "codex_app_server"
     return api_mode
-
 
 def _resolve_runtime_from_config(
     *,
@@ -380,7 +367,6 @@ def _resolve_runtime_from_config(
         "requested_provider": requested_provider,
     }
 
-
 def resolve_requested_provider(requested: Optional[str] = None) -> str:
     """Resolve provider request from explicit arg, config, then env."""
     if requested and requested.strip():
@@ -398,7 +384,6 @@ def resolve_requested_provider(requested: Optional[str] = None) -> str:
         return env_provider
 
     return "auto"
-
 
 def _try_resolve_from_custom_config(
     base_url: str,
@@ -447,7 +432,6 @@ def _try_resolve_from_custom_config(
         pass
     return None
 
-
 def _lift_max_output_tokens(entry: Dict[str, Any], result: Dict[str, Any]) -> None:
     """Propagate a per-provider output cap onto the resolved runtime dict.
 
@@ -461,7 +445,6 @@ def _lift_max_output_tokens(entry: Dict[str, Any], result: Dict[str, Any]) -> No
         if isinstance(_v, int) and _v > 0:
             result["max_output_tokens"] = _v
             return
-
 
 def _get_named_custom_provider(requested_provider: str) -> Optional[Dict[str, Any]]:
     requested_norm = _normalize_custom_provider_name(requested_provider or "")
@@ -607,13 +590,11 @@ def _get_named_custom_provider(requested_provider: str) -> Optional[Dict[str, An
 
     return None
 
-
 def _custom_provider_request_overrides(custom_provider: Dict[str, Any]) -> Dict[str, Any]:
     extra_body = custom_provider.get("extra_body")
     if not isinstance(extra_body, dict) or not extra_body:
         return {}
     return {"extra_body": dict(extra_body)}
-
 
 def _resolve_named_custom_runtime(
     *,
@@ -736,7 +717,6 @@ def _resolve_named_custom_runtime(
     if request_overrides:
         result["request_overrides"] = request_overrides
     return result
-
 
 def _resolve_openrouter_runtime(
     *,
@@ -876,7 +856,6 @@ def _resolve_openrouter_runtime(
         "api_key": api_key,
         "source": source,
     }
-
 
 def _resolve_azure_foundry_runtime(
     *,
@@ -1023,7 +1002,6 @@ def _resolve_azure_foundry_runtime(
         "source": source,
         "requested_provider": requested_provider,
     }
-
 
 def _resolve_explicit_runtime(
     *,
@@ -1175,7 +1153,6 @@ def _resolve_explicit_runtime(
         }
 
     return None
-
 
 def resolve_runtime_provider(
     *,
@@ -1499,7 +1476,6 @@ def resolve_runtime_provider(
     )
     runtime["requested_provider"] = requested_provider
     return runtime
-
 
 def format_runtime_provider_error(error: Exception) -> str:
     if isinstance(error, AuthError):
