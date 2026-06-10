@@ -563,23 +563,6 @@ class ModelAssignment(BaseModel):
     model: str
     task: str = ""
 
-_AUDIO_MIME_EXTENSIONS: Dict[str, str] = {
-    "audio/aac": ".aac",
-    "audio/flac": ".flac",
-    "audio/m4a": ".m4a",
-    "audio/mp3": ".mp3",
-    "audio/mp4": ".mp4",
-    "audio/mpeg": ".mp3",
-    "audio/ogg": ".ogg",
-    "audio/wav": ".wav",
-    "audio/wave": ".wav",
-    "audio/webm": ".webm",
-    "audio/x-m4a": ".m4a",
-    "audio/x-wav": ".wav",
-    "video/webm": ".webm",
-}
-_MAX_TRANSCRIPTION_UPLOAD_BYTES = 25 * 1024 * 1024
-
 class ModelAssignment(BaseModel):
     """Payload for POST /api/model/set — assign a provider/model to a slot.
 
