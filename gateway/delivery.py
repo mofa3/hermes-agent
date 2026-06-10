@@ -357,7 +357,7 @@ class DeliveryRouter:
             )
             target_thread_id = target.thread_id
             is_named_telegram_private_topic = (
-                target.platform == Platform.TELEGRAM
+                getattr(target.platform, "value", None) == "telegram"
                 and _looks_like_telegram_private_chat_id(target.chat_id)
                 and not _looks_like_int(target_thread_id)
                 and "thread_id" not in send_metadata
@@ -380,7 +380,7 @@ class DeliveryRouter:
                 send_metadata["thread_id"] = target_thread_id
                 send_metadata["telegram_dm_topic_created_for_send"] = True
             elif (
-                target.platform == Platform.TELEGRAM
+                getattr(target.platform, "value", None) == "telegram"
                 and _looks_like_telegram_private_chat_id(target.chat_id)
                 and "thread_id" not in send_metadata
                 and "message_thread_id" not in send_metadata

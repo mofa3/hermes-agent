@@ -2296,50 +2296,21 @@ class GatewayRunner:
             thread_sessions_per_user=getattr(config, "thread_sessions_per_user", False),
         )
 
-    def _telegram_topic_mode_enabled(self, source: SessionSource) -> bool:
-        """Return whether Telegram DM topic mode is active for this chat."""
-        if source.platform != Platform.TELEGRAM or source.chat_type != "dm":
-            return False
-        session_db = getattr(self, "_session_db", None)
-        if session_db is None:
-            return False
-        try:
-            raw = session_db.is_telegram_topic_mode_enabled(
-                chat_id=str(source.chat_id),
-                user_id=str(source.user_id),
-            )
-        except Exception:
-            logger.debug("Failed to read Telegram topic mode state", exc_info=True)
-            return False
-        # Only honor a real True from the SessionDB. Any other value
-        # (including MagicMock instances from test fixtures that didn't
-        # opt into topic mode) means topic mode is off for this chat.
-        return raw is True
+    # Telegram adapter removed — these helpers are dead code.  They always
+    # return False so call sites continue to work as if no Telegram source
+    # ever matches.
 
-    # Telegram's General (pinned top) topic in forum-enabled private chats.
-    # Bot API behavior varies: some clients omit message_thread_id for
-    # General, others send "1". Treat both as "root" for lobby/lane purposes.
-    _TELEGRAM_GENERAL_TOPIC_IDS = frozenset({"", "1"})
+    def _telegram_topic_mode_enabled(self, source: SessionSource) -> bool:
+        """Return False — Telegram adapter removed."""
+        return False
 
     def _is_telegram_topic_root_lobby(self, source: SessionSource) -> bool:
-        """True for the main Telegram DM (or General topic) when topic mode has made it a lobby."""
-        if source.platform != Platform.TELEGRAM or source.chat_type != "dm":
-            return False
-        if not self._telegram_topic_mode_enabled(source):
-            return False
-        tid = str(source.thread_id or "")
-        return tid in self._TELEGRAM_GENERAL_TOPIC_IDS
+        """Return False — Telegram adapter removed."""
+        return False
 
     def _is_telegram_topic_lane(self, source: SessionSource) -> bool:
-        """True for a user-created Telegram private-chat topic lane."""
-        if source.platform != Platform.TELEGRAM or source.chat_type != "dm":
-            return False
-        if not self._telegram_topic_mode_enabled(source):
-            return False
-        tid = str(source.thread_id or "")
-        if not tid or tid in self._TELEGRAM_GENERAL_TOPIC_IDS:
-            return False
-        return True
+        """Return False — Telegram adapter removed."""
+        return False
 
     _TELEGRAM_LOBBY_REMINDER_COOLDOWN_S = 30.0
 
@@ -2450,7 +2421,7 @@ class GatewayRunner:
         answer into an older lane. Returns None to leave the source alone.
         """
         if (
-            source.platform != Platform.TELEGRAM
+            getattr(source.platform, "value", None) != "telegram"
             or source.chat_type != "dm"
             or not source.chat_id
             or not source.user_id
@@ -3293,10 +3264,10 @@ class GatewayRunner:
                 content=message,
                 reply_to=(
                     reply_anchor
-                    if event.source.platform == Platform.TELEGRAM
+                    if getattr(event.source.platform, "value", None) == "telegram"
                     and event.source.chat_type == "dm"
                     and event.source.thread_id
-                    else (None if event.source.platform == Platform.TELEGRAM and event.source.thread_id else event.message_id)
+                    else (None if getattr(event.source.platform, "value", None) == "telegram" and event.source.thread_id else event.message_id)
                 ),
                 metadata=thread_meta,
             )
@@ -3467,10 +3438,10 @@ class GatewayRunner:
                 content=message,
                 reply_to=(
                     reply_anchor
-                    if event.source.platform == Platform.TELEGRAM
+                    if getattr(event.source.platform, "value", None) == "telegram"
                     and event.source.chat_type == "dm"
                     and event.source.thread_id
-                    else (None if event.source.platform == Platform.TELEGRAM and event.source.thread_id else event.message_id)
+                    else (None if getattr(event.source.platform, "value", None) == "telegram" and event.source.thread_id else event.message_id)
                 ),
                 metadata=thread_meta,
             )
@@ -6784,10 +6755,9 @@ class GatewayRunner:
         """
         # Home Assistant events are system-generated (state changes), not
         # user-initiated messages.  The HASS_TOKEN already authenticates the
-        # connection, so HA events are always authorized.
         # Webhook events are authenticated via HMAC signature validation in
         # the adapter itself — no user allowlist applies.
-        if source.platform in {Platform.HOMEASSISTANT, Platform.WEBHOOK}:
+        if source.platform == Platform.WEBHOOK:
             return True
 
         user_id = source.user_id
@@ -6915,7 +6885,7 @@ class GatewayRunner:
         # as chat IDs and warn once. The correct var is now
         # TELEGRAM_GROUP_ALLOWED_CHATS.
         if (
-            source.platform == Platform.TELEGRAM
+            getattr(source.platform, "value", None) == "telegram"
             and group_user_allowlist
             and source.chat_type in {"group", "forum"}
             and source.chat_id
@@ -7008,29 +6978,11 @@ class GatewayRunner:
         # unauthorized messages instead of sending pairing codes.
         if platform:
             platform_env_map = {
-                Platform.TELEGRAM: "TELEGRAM_ALLOWED_USERS",
-                Platform.DISCORD:  "DISCORD_ALLOWED_USERS",
-                    Platform.SLACK:    "SLACK_ALLOWED_USERS",
-                Platform.SIGNAL:   "SIGNAL_ALLOWED_USERS",
-                Platform.EMAIL:    "EMAIL_ALLOWED_USERS",
-                Platform.SMS:      "SMS_ALLOWED_USERS",
-                Platform.MATTERMOST: "MATTERMOST_ALLOWED_USERS",
-                Platform.MATRIX:   "MATRIX_ALLOWED_USERS",
-                Platform.DINGTALK: "DINGTALK_ALLOWED_USERS",
                 Platform.FEISHU:   "FEISHU_ALLOWED_USERS",
                 Platform.WECOM:    "WECOM_ALLOWED_USERS",
                 Platform.WECOM_CALLBACK: "WECOM_CALLBACK_ALLOWED_USERS",
-                Platform.WEIXIN:   "WEIXIN_ALLOWED_USERS",
-                Platform.BLUEBUBBLES: "BLUEBUBBLES_ALLOWED_USERS",
-                Platform.QQBOT:    "QQ_ALLOWED_USERS",
             }
-            platform_group_env_map = {
-                Platform.TELEGRAM: (
-                    "TELEGRAM_GROUP_ALLOWED_USERS",
-                    "TELEGRAM_GROUP_ALLOWED_CHATS",
-                ),
-                Platform.QQBOT: ("QQ_GROUP_ALLOWED_USERS",),
-            }
+            platform_group_env_map = {}
             if os.getenv(platform_env_map.get(platform, ""), "").strip():
                 return "ignore"
             for env_key in platform_group_env_map.get(platform, ()):
@@ -7606,7 +7558,7 @@ class GatewayRunner:
             )
             _started_at = self._running_agents_ts.get(_quick_key, 0)
             if (
-                source.platform == Platform.TELEGRAM
+                getattr(source.platform, "value", None) == "telegram"
                 and event.message_type == MessageType.TEXT
                 and _telegram_followup_grace > 0
                 and _started_at
@@ -9046,7 +8998,7 @@ class GatewayRunner:
                 # registered and would fail with "app did not respond".
                 sethome_cmd = (
                     "/hermes sethome"
-                    if source.platform == Platform.SLACK
+                    if getattr(source.platform, "value", None) == "slack"
                     else "/sethome"
                 )
                 notice = (
@@ -9063,14 +9015,6 @@ class GatewayRunner:
         # into context so the agent knows who is in the channel and who
         # is speaking, without needing a separate tool call.
         # -----------------------------------------------------------------
-        if source.platform == Platform.DISCORD:
-            adapter = self.adapters.get(Platform.DISCORD)
-            guild_id = self._get_guild_id(event)
-            if guild_id and adapter and hasattr(adapter, "get_voice_channel_context"):
-                vc_context = adapter.get_voice_channel_context(guild_id)
-                if vc_context:
-                    context_prompt += f"\n\n{vc_context}"
-
         # -----------------------------------------------------------------
         # Auto-analyze images sent by the user
         #
@@ -10584,7 +10528,7 @@ class GatewayRunner:
             return t("gateway.commands.none")
 
         from gateway.config import Platform
-        page_size = 15 if event.source.platform == Platform.TELEGRAM else 20
+        page_size = 15 if getattr(event.source.platform, "value", None) == "telegram" else 20
         total_pages = max(1, (len(entries) + page_size - 1) // page_size)
         page = max(1, min(requested_page, total_pages))
         start = (page - 1) * page_size
@@ -11736,9 +11680,10 @@ class GatewayRunner:
 
         Cleans up runner-side voice_mode state that the adapter cannot reach.
         """
-        self._voice_mode[self._voice_key(Platform.DISCORD, chat_id)] = "off"
+        # Discord adapter removed — no-op
+        pass
         self._save_voice_modes()
-        adapter = self.adapters.get(Platform.DISCORD)
+        adapter = None  # Discord adapter removed
         self._set_adapter_auto_tts_disabled(adapter, chat_id, disabled=True)
 
     def _is_duplicate_voice_transcript(self, guild_id: int, user_id: int, transcript: str) -> bool:
@@ -11790,7 +11735,7 @@ class GatewayRunner:
         Creates a synthetic MessageEvent and processes it through the
         adapter's full message pipeline (session, typing, agent, TTS reply).
         """
-        adapter = self.adapters.get(Platform.DISCORD)
+        adapter = None  # Discord adapter removed
         if not adapter:
             return
 
@@ -11807,7 +11752,7 @@ class GatewayRunner:
             source.user_name = str(user_id)
         else:
             source = SessionSource(
-                platform=Platform.DISCORD,
+                platform=Platform("discord"),  # dead: adapter removed
                 chat_id=str(text_ch_id),
                 user_id=str(user_id),
                 user_name=str(user_id),
@@ -13225,7 +13170,7 @@ class GatewayRunner:
     async def _handle_topic_command(self, event: MessageEvent, args: str = "") -> str:
         """Handle /topic for Telegram DM user-managed topic sessions."""
         source = event.source
-        if source.platform != Platform.TELEGRAM or source.chat_type != "dm":
+        if getattr(source.platform, "value", None) != "telegram" or source.chat_type != "dm":
             return t("gateway.topic.not_telegram_dm")
         if not self._session_db:
             from hermes_state import format_session_db_unavailable
@@ -14421,7 +14366,7 @@ class GatewayRunner:
         adapter: Optional[Any] = None,
     ) -> bool:
         """Return True when a target is a Telegram private DM topic lane."""
-        if platform != Platform.TELEGRAM or thread_id is None:
+        if getattr(platform, "value", None) != "telegram" or thread_id is None:
             return False
         if chat_type == "dm":
             return True
@@ -14554,10 +14499,8 @@ class GatewayRunner:
     # Platforms where /update is allowed.  ACP, API server, and webhooks are
     # programmatic interfaces that should not trigger system updates.
     _UPDATE_ALLOWED_PLATFORMS = frozenset({
-        Platform.TELEGRAM, Platform.DISCORD, Platform.SLACK,
-        Platform.SIGNAL, Platform.MATTERMOST, Platform.MATRIX,
-        Platform.HOMEASSISTANT, Platform.EMAIL, Platform.SMS, Platform.DINGTALK,
-        Platform.FEISHU, Platform.WECOM, Platform.WECOM_CALLBACK, Platform.WEIXIN, Platform.BLUEBUBBLES, Platform.QQBOT, Platform.LOCAL,
+        Platform.FEISHU, Platform.WECOM, Platform.WECOM_CALLBACK,
+        Platform.LOCAL, Platform.API_SERVER, Platform.WEBHOOK,
     })
 
     async def _handle_debug_command(self, event: MessageEvent) -> str:
@@ -16412,7 +16355,7 @@ class GatewayRunner:
                     _adapter_supports_edit = getattr(_adapter, "SUPPORTS_MESSAGE_EDITING", True)
                     _effective_cursor = _scfg.cursor if _adapter_supports_edit else ""
                     _buffer_only = False
-                    if source.platform == Platform.MATRIX:
+                    if getattr(source.platform, "value", None) == "matrix":
                         _effective_cursor = ""
                         _buffer_only = True
                     # Fresh-final applies to Telegram only — other
@@ -16421,7 +16364,7 @@ class GatewayRunner:
                     # problem.  (Ported from openclaw/openclaw#72038.)
                     _fresh_final_secs = (
                         float(getattr(_scfg, "fresh_final_after_seconds", 0.0) or 0.0)
-                        if source.platform == Platform.TELEGRAM
+                        if getattr(source.platform, "value", None) == "telegram"
                         else 0.0
                     )
                     _consumer_cfg = StreamConsumerConfig(
@@ -16711,8 +16654,8 @@ class GatewayRunner:
         # other platform / when not in a voice channel.
         _voice_ack_fired = [False]
         _voice_ack_guild: List[Optional[int]] = [None]
-        if source.platform == Platform.DISCORD:
-            _va = self.adapters.get(Platform.DISCORD)
+        if getattr(source.platform, "value", None) == "discord":
+            _va = None  # Discord adapter removed
             # source.chat_id is the linked text channel; resolve the guild whose
             # voice connection is bound to it (mirrors DiscordAdapter.play_tts).
             _vtc = getattr(_va, "_voice_text_channels", None)
@@ -16730,7 +16673,7 @@ class GatewayRunner:
             if not _run_still_current():
                 return
             _voice_ack_fired[0] = True
-            _adapter = self.adapters.get(Platform.DISCORD)
+            _adapter = None  # Discord adapter removed
             if _adapter is None or not hasattr(_adapter, "play_ack_in_voice"):
                 return
             try:
@@ -16851,7 +16794,7 @@ class GatewayRunner:
         # - Feishu only honors reply_in_thread when sending a reply, so topic
         #   progress uses the triggering event message as the reply target
         # - Other platforms should use explicit source.thread_id only
-        if source.platform == Platform.SLACK:
+        if getattr(source.platform, "value", None) == "slack":
             _progress_thread_id = source.thread_id or event_message_id
         else:
             _progress_thread_id = source.thread_id
@@ -16862,7 +16805,7 @@ class GatewayRunner:
         ) if _progress_thread_id else None
         _progress_reply_to = (
             event_message_id
-            if source.platform in (Platform.FEISHU, Platform.MATTERMOST) and source.thread_id and event_message_id
+            if source.platform == Platform.FEISHU and source.thread_id and event_message_id
             else None
         )
 
@@ -17381,7 +17324,7 @@ class GatewayRunner:
                         # as a visible tofu/white-box artifact.  Keep
                         # streaming text on Matrix, but suppress the cursor.
                         _buffer_only = False
-                        if source.platform == Platform.MATRIX:
+                        if getattr(source.platform, "value", None) == "matrix":
                             _effective_cursor = ""
                             _buffer_only = True
                         # Fresh-final applies to Telegram only — other
@@ -17390,7 +17333,7 @@ class GatewayRunner:
                         # (Ported from openclaw/openclaw#72038.)
                         _fresh_final_secs = (
                             float(getattr(_scfg, "fresh_final_after_seconds", 0.0) or 0.0)
-                            if source.platform == Platform.TELEGRAM
+                            if getattr(source.platform, "value", None) == "telegram"
                             else 0.0
                         )
                         _consumer_cfg = StreamConsumerConfig(
@@ -18075,7 +18018,7 @@ class GatewayRunner:
                 # worst case the message lands in General, which is the
                 # pre-fix behaviour.
                 if (
-                    getattr(source, "platform", None) == Platform.TELEGRAM
+                    getattr(getattr(source, "platform", None), "value", None) == "telegram"
                     and getattr(source, "chat_type", None) == "dm"
                     and getattr(source, "thread_id", None) is None
                     and self._session_db is not None

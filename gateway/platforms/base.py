@@ -4187,7 +4187,7 @@ class BasePlatformAdapter(ABC):
                     try:
                         telegram_tts_caption = None
                         if (
-                            self.platform == Platform.TELEGRAM
+                            getattr(self.platform, "value", None) == "telegram"
                             and text_content
                             and text_content[:1024] == text_content
                         ):

@@ -108,23 +108,9 @@ class Platform(Enum):
     LOCAL = "local"
     API_SERVER = "api_server"
     WEBHOOK = "webhook"
-    TELEGRAM = "telegram"
-    DISCORD = "discord"
-    SLACK = "slack"
-    SIGNAL = "signal"
-    EMAIL = "email"
     FEISHU = "feishu"
     WECOM = "wecom"
     WECOM_CALLBACK = "wecom_callback"
-    WHATSAPP = "whatsapp"
-    DINGTALK = "dingtalk"
-    HOMEASSISTANT = "homeassistant"
-    MATRIX = "matrix"
-    MATTERMOST = "mattermost"
-    BLUEBUBBLES = "bluebubbles"
-    SMS = "sms"
-    QQBOT = "qqbot"
-    WEIXIN = "weixin"
     @classmethod
     def _missing_(cls, value):
         """Accept unknown platform names only for known plugin adapters.
