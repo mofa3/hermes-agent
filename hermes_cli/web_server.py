@@ -66,7 +66,7 @@ from utils import env_var_enabled
 try:
     from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
     from fastapi.middleware.cors import CORSMiddleware
-    from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+    from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
     from fastapi.staticfiles import StaticFiles
     from pydantic import BaseModel
 except ImportError:
@@ -1531,6 +1531,164 @@ async def speak_text(payload: TTSSpeakRequest):
         "mime_type": mime_type,
         "provider": result.get("provider"),
     }
+
+
+# ---------------------------------------------------------------------------
+# Chat SSE endpoint — lightweight agent chat via Server-Sent Events.
+# Replaces the xterm.js + PTY + tui_gateway stack with a simple HTTP API
+# that streams agent responses as SSE deltas.
+# ---------------------------------------------------------------------------
+
+# Per-session agent cache: session_id → AIAgent
+_chat_agents: Dict[str, Any] = {}
+_chat_agents_lock = threading.Lock()
+
+# Per-session conversation history: session_id → list of message dicts
+_chat_histories: Dict[str, List[Dict[str, Any]]] = {}
+_chat_histories_lock = threading.Lock()
+
+
+def _get_or_create_agent(session_id: str, model: Optional[str] = None) -> Any:
+    """Return a cached AIAgent for *session_id*, creating one if needed."""
+    with _chat_agents_lock:
+        if session_id in _chat_agents:
+            return _chat_agents[session_id]
+
+        from run_agent import AIAgent
+        from hermes_cli.config import load_config as _load_cfg
+
+        cfg = _load_cfg()
+        model_cfg = cfg.get("model", {})
+        if isinstance(model_cfg, dict):
+            effective_model = model or model_cfg.get("default", "")
+            provider = model_cfg.get("provider", "")
+            base_url = model_cfg.get("base_url", "")
+        else:
+            effective_model = model or str(model_cfg) if model_cfg else ""
+            provider = ""
+            base_url = ""
+
+        agent = AIAgent(
+            model=effective_model,
+            provider=provider,
+            base_url=base_url,
+            session_id=session_id,
+            platform="dashboard",
+            quiet_mode=True,
+        )
+        _chat_agents[session_id] = agent
+        return agent
+
+
+class ChatRequest(BaseModel):
+    message: str
+    model: Optional[str] = None
+    session_id: str = "default"
+
+
+@app.post("/api/chat")
+async def chat_completion(body: ChatRequest, request: Request):
+    """Send a message to the agent, return SSE stream.
+
+    Accepts ``{"message": "...", "model": "...", "session_id": "..."}``
+    and streams the agent response as SSE events:
+
+    - ``data: {"type": "delta", "content": "..."}`` — text chunk
+    - ``data: {"type": "tool_call", "name": "...", "args": {...}}`` — tool invocation
+    - ``data: {"type": "tool_result", "name": "...", "summary": "..."}`` — tool result
+    - ``data: {"type": "done"}`` — turn complete
+    - ``data: {"type": "error", "message": "..."}`` — error
+    """
+    return StreamingResponse(
+        _chat_stream(body.message, body.model, body.session_id),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+            "Connection": "keep-alive",
+        },
+    )
+
+
+async def _chat_stream(message: str, model: Optional[str], session_id: str) -> Any:
+    """SSE generator: runs agent conversation, yields deltas."""
+    import asyncio as _asyncio
+
+    if not message.strip():
+        yield f"data: {json.dumps({'type': 'error', 'message': 'Empty message'})}\n\n"
+        return
+
+    try:
+        agent = await _asyncio.to_thread(_get_or_create_agent, session_id, model)
+    except Exception as exc:
+        _log.exception("Failed to create agent for chat")
+        yield f"data: {json.dumps({'type': 'error', 'message': f'Agent init failed: {exc}'})}\n\n"
+        return
+
+    yield f"data: {json.dumps({'type': 'start'})}\n\n"
+
+    # Collect deltas from the stream callback, send them as SSE
+    delta_queue: List[str] = []
+    tool_events: List[Dict[str, Any]] = []
+
+    def on_delta(text: Optional[str]) -> None:
+        if text:
+            delta_queue.append(text)
+
+    def on_tool_start(name: str, args: Dict[str, Any]) -> None:
+        tool_events.append({"type": "tool_call", "name": name, "args": args})
+
+    def on_tool_complete(name: str, result: Any) -> None:
+        summary = ""
+        if isinstance(result, dict):
+            summary = str(result.get("summary", result.get("result", "")))[:500]
+        elif isinstance(result, str):
+            summary = result[:500]
+        tool_events.append({"type": "tool_result", "name": name, "summary": summary})
+
+    # Patch callbacks onto the agent
+    orig_delta = getattr(agent, "stream_delta_callback", None)
+    orig_tool_start = getattr(agent, "tool_start_callback", None)
+    orig_tool_complete = getattr(agent, "tool_complete_callback", None)
+
+    agent.stream_delta_callback = on_delta
+    agent.tool_start_callback = on_tool_start
+    agent.tool_complete_callback = on_tool_complete
+
+    try:
+        with _chat_histories_lock:
+            history = list(_chat_histories.get(session_id, []))
+        result = await _asyncio.to_thread(
+            agent.run_conversation,
+            message,
+            conversation_history=history if history else None,
+        )
+        if isinstance(result, dict) and isinstance(result.get("messages"), list):
+            with _chat_histories_lock:
+                _chat_histories[session_id] = result["messages"]
+    except Exception as exc:
+        _log.exception("Chat conversation failed")
+        yield f"data: {json.dumps({'type': 'error', 'message': str(exc)})}\n\n"
+        return
+    finally:
+        agent.stream_delta_callback = orig_delta
+        agent.tool_start_callback = orig_tool_start
+        agent.tool_complete_callback = orig_tool_complete
+
+    # Flush tool events first
+    for ev in tool_events:
+        yield f"data: {json.dumps(ev)}\n\n"
+
+    # Stream the final response as deltas
+    final_response = result.get("final_response", "") or ""
+    if final_response:
+        # Send in chunks for smooth streaming feel
+        chunk_size = 20
+        for i in range(0, len(final_response), chunk_size):
+            chunk = final_response[i:i + chunk_size]
+            yield f"data: {json.dumps({'type': 'delta', 'content': chunk})}\n\n"
+
+    yield f"data: {json.dumps({'type': 'done'})}\n\n"
 
 
 @app.get("/api/actions/{name}/status")

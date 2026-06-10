@@ -901,6 +901,82 @@ export const api = {
     fetchJSON<ActionResponse>("/api/ops/checkpoints/prune", { method: "POST" }),
 };
 
+// ── Chat SSE ─────────────────────────────────────────────────────────
+
+export interface ChatRequest {
+  message: string;
+  model?: string;
+  session_id?: string;
+}
+
+export type ChatEvent =
+  | { type: "start" }
+  | { type: "delta"; content: string }
+  | { type: "tool_call"; name: string; args: Record<string, unknown> }
+  | { type: "tool_result"; name: string; summary: string }
+  | { type: "done" }
+  | { type: "error"; message: string };
+
+/**
+ * Send a chat message and stream the response via SSE.
+ * Returns an async generator of ChatEvent objects.
+ */
+export async function* sendChatMessage(
+  body: ChatRequest,
+): AsyncGenerator<ChatEvent> {
+  const headers = new Headers({ "Content-Type": "application/json" });
+  const token = window.__HERMES_SESSION_TOKEN__;
+  if (token) {
+    headers.set("X-Hermes-Session-Token", token);
+  }
+
+  const resp = await fetch(`${BASE}/api/chat`, {
+    method: "POST",
+    headers,
+    credentials: "include",
+    body: JSON.stringify(body),
+  });
+
+  if (!resp.ok) {
+    const text = await resp.text().catch(() => resp.statusText);
+    throw new Error(`Chat API error ${resp.status}: ${text}`);
+  }
+
+  const reader = resp.body?.getReader();
+  if (!reader) {
+    throw new Error("Response body is not readable");
+  }
+
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? "";
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed || !trimmed.startsWith("data: ")) continue;
+        const data = trimmed.slice(6);
+        if (data === "[DONE]") return;
+        try {
+          const event = JSON.parse(data) as ChatEvent;
+          yield event;
+        } catch {
+          // Skip malformed SSE lines
+        }
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 /** Identity payload returned by ``GET /api/auth/me`` (Phase 7).
  *
  * Returned by the dashboard's gated middleware when a valid session cookie

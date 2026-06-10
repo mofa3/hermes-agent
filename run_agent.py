@@ -4209,7 +4209,7 @@ class AIAgent:
         directly, bypassing the transport. Share the helper so the two paths
         can't drift on effort resolution and clamping.
         """
-        from agent.lmstudio_reasoning import resolve_lmstudio_effort
+        from agent.transports.chat_completions import resolve_lmstudio_effort
         return resolve_lmstudio_effort(
             self.reasoning_config,
             self._lmstudio_reasoning_options_cached(),
