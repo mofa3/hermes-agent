@@ -905,6 +905,40 @@ _SKILLS_PROMPT_CACHE: OrderedDict[tuple, str] = OrderedDict()
 _SKILLS_PROMPT_CACHE_LOCK = threading.Lock()
 _SKILLS_SNAPSHOT_VERSION = 1
 
+# ── Skill module stubs (hermes_cli.skills_utils removed) ─────────────────
+
+def iter_skill_index_files(skills_dir: Path, filename: str):
+    """Stub — skills module removed. Returns empty iterator."""
+    return iter([])
+
+def extract_skill_conditions(frontmatter: dict) -> list:
+    """Stub — skills module removed."""
+    return []
+
+def parse_frontmatter(raw: str) -> tuple:
+    """Stub — skills module removed."""
+    return {}, raw
+
+def skill_matches_platform(frontmatter: dict) -> bool:
+    """Stub — skills module removed. Always True for backward compat."""
+    return True
+
+def skill_matches_environment(frontmatter: dict) -> bool:
+    """Stub — skills module removed."""
+    return True
+
+def extract_skill_description(frontmatter: dict) -> str:
+    """Stub — skills module removed."""
+    return ""
+
+def get_all_skills_dirs() -> list:
+    """Stub — skills module removed."""
+    return [get_skills_dir()]
+
+def get_disabled_skill_names() -> set:
+    """Stub — skills module removed."""
+    return set()
+
 
 def _skills_prompt_snapshot_path() -> Path:
     return get_hermes_home() / ".skills_prompt_snapshot.json"
