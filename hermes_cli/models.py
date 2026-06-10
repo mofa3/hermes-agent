@@ -41,9 +41,6 @@ OPENROUTER_MODELS: list[tuple[str, str]] = [
 
 _openrouter_catalog_cache: list[tuple[str, str]] | None = None
 
-
-
-
 def _codex_curated_models() -> list[str]:
     """Derive the openai-codex curated list from codex_models.py.
 
@@ -53,7 +50,6 @@ def _codex_curated_models() -> list[str]:
     """
     from hermes_cli.codex_models import DEFAULT_CODEX_MODELS, _add_forward_compat_models
     return _add_forward_compat_models(list(DEFAULT_CODEX_MODELS))
-
 
 _PROVIDER_MODELS: dict[str, list[str]] = {
     "openai": [
@@ -76,14 +72,12 @@ _PROVIDER_MODELS: dict[str, list[str]] = {
     ],
 }
 
-
 # ---------------------------------------------------------------------------
 # Nous Portal free-model helper
 # ---------------------------------------------------------------------------
 # The Nous Portal models endpoint is the source of truth for which models
 # are currently offered (free or paid). We trust whatever it returns and
 # surface it to users as-is — no local allowlist filtering.
-
 
 def _is_model_free(model_id: str, pricing: dict[str, dict[str, str]]) -> bool:
     """Return True if *model_id* has zero-cost prompt AND completion pricing."""
@@ -94,7 +88,6 @@ def _is_model_free(model_id: str, pricing: dict[str, dict[str, str]]) -> bool:
         return float(p.get("prompt", "1")) == 0 and float(p.get("completion", "1")) == 0
     except (TypeError, ValueError):
         return False
-
 
 # ---------------------------------------------------------------------------
 # Nous Portal account tier detection
@@ -126,7 +119,6 @@ def is_nous_free_tier(account_info: dict[str, Any]) -> bool:
     except (TypeError, ValueError):
         return False
 
-
 def partition_nous_models_by_tier(
     model_ids: list[str],
     pricing: dict[str, dict[str, str]],
@@ -153,7 +145,6 @@ def partition_nous_models_by_tier(
         else:
             unavailable.append(mid)
     return (selectable, unavailable)
-
 
 def union_with_portal_free_recommendations(
     curated_ids: list[str],
@@ -220,7 +211,6 @@ def union_with_portal_free_recommendations(
 
     return (augmented_ids, augmented_pricing)
 
-
 def union_with_portal_paid_recommendations(
     curated_ids: list[str],
     pricing: dict[str, dict[str, str]],
@@ -286,14 +276,12 @@ def union_with_portal_paid_recommendations(
 
     return (augmented_ids, dict(pricing))
 
-
 # ---------------------------------------------------------------------------
 # TTL cache for free-tier detection — avoids repeated API calls within a
 # session while still picking up upgrades quickly.
 # ---------------------------------------------------------------------------
 _FREE_TIER_CACHE_TTL: int = 180  # seconds (3 minutes)
 _free_tier_cache: tuple[bool, float] | None = None  # (result, timestamp)
-
 
 def check_nous_free_tier(*, force_fresh: bool = False) -> bool:
     """Check if the current Nous Portal user is on a free (unpaid) tier.
@@ -323,7 +311,6 @@ def check_nous_free_tier(*, force_fresh: bool = False) -> bool:
         _free_tier_cache = (False, now)
         return False  # default to paid on error — don't block users
 
-
 # ---------------------------------------------------------------------------
 # Nous Portal recommended models
 #
@@ -348,7 +335,6 @@ NOUS_RECOMMENDED_MODELS_PATH = "/api/nous/recommended-models"
 _NOUS_RECOMMENDED_CACHE_TTL: int = 600  # seconds (10 minutes)
 # (result_dict, timestamp) keyed by portal_base_url so staging vs prod don't collide.
 _nous_recommended_cache: dict[str, tuple[dict[str, Any], float]] = {}
-
 
 def fetch_nous_recommended_models(
     portal_base_url: str = "",
@@ -391,12 +377,10 @@ def fetch_nous_recommended_models(
     _nous_recommended_cache[base] = (data, now)
     return data
 
-
 def _resolve_nous_portal_url() -> str:
     """Best-effort lookup of the Portal base URL the user is authed against."""
     # auth module removed — return hardcoded default
     return "https://portal.nousresearch.com"
-
 
 def _extract_model_name(entry: Any) -> Optional[str]:
     """Pull the ``modelName`` field from a recommended-model entry, else None."""
@@ -406,7 +390,6 @@ def _extract_model_name(entry: Any) -> Optional[str]:
     if isinstance(model_name, str) and model_name.strip():
         return model_name.strip()
     return None
-
 
 def get_nous_recommended_aux_model(
     *,
@@ -464,7 +447,6 @@ def get_nous_recommended_aux_model(
             return name
     return None
 
-
 # ---------------------------------------------------------------------------
 # Canonical provider list — single source of truth for provider identity.
 # Every code path that lists, displays, or iterates providers derives from
@@ -489,7 +471,6 @@ CANONICAL_PROVIDERS: list[ProviderEntry] = [
     ProviderEntry("custom",         "Custom endpoint",          "OpenAI-compatible custom endpoint"),
 ]
 
-
 # Auto-extend CANONICAL_PROVIDERS with any provider registered in providers/
 # that is not already in the list above.  Adding plugins/model-providers/<name>/
 # is sufficient to expose a new provider in the model picker, /model, and all
@@ -512,7 +493,6 @@ except Exception:
 # Derived dicts — used throughout the codebase
 _PROVIDER_LABELS = {p.slug: p.label for p in CANONICAL_PROVIDERS}
 _PROVIDER_LABELS["custom"] = "Custom endpoint"  # special case: not a named provider
-
 
 # ---------------------------------------------------------------------------
 # Provider groups — DISPLAY ONLY
@@ -545,11 +525,9 @@ _SLUG_TO_GROUP: dict[str, str] = {
     slug: gid for gid, (_label, _desc, members) in PROVIDER_GROUPS.items() for slug in members
 }
 
-
 def provider_group_for_slug(slug: str) -> str:
     """Return the group_id a provider slug belongs to, or "" if ungrouped."""
     return _SLUG_TO_GROUP.get(str(slug or "").strip().lower(), "")
-
 
 def group_providers(slugs):
     """Fold a flat ordered slug iterable into picker rows by provider group.
@@ -610,15 +588,12 @@ def group_providers(slugs):
             )
     return rows
 
-
 _PROVIDER_ALIASES = {
     "claude": "anthropic",
     "claude-code": "anthropic",
     "deep-seek": "deepseek",
     "ollama": "custom",
 }
-
-
 
 # Cost-safe overrides for the *silent* auto-default
 # (``get_default_model_for_provider``). Most providers' curated lists lead with a
@@ -636,7 +611,6 @@ _PROVIDER_ALIASES = {
 # richer free/paid-tier-aware resolver — see ``get_recommended_default_model``
 # in hermes_cli/web_server.py and ``partition_nous_models_by_tier`` — which can
 # hit the Portal; this fallback must stay cheap and network-free.
-
 
 def get_default_model_for_provider(provider: str) -> str:
     """Return a cost-safe default model for a provider, or "" if unknown.
@@ -659,7 +633,6 @@ def get_default_model_for_provider(provider: str) -> str:
         return override
     return models[0] if models else ""
 
-
 def _openrouter_model_is_free(pricing: Any) -> bool:
     """Return True when both prompt and completion pricing are zero."""
     if not isinstance(pricing, dict):
@@ -668,7 +641,6 @@ def _openrouter_model_is_free(pricing: Any) -> bool:
         return float(pricing.get("prompt", "0")) == 0 and float(pricing.get("completion", "0")) == 0
     except (TypeError, ValueError):
         return False
-
 
 def _openrouter_model_supports_tools(item: Any) -> bool:
     """Return True when the model's ``supported_parameters`` advertise tool calling.
@@ -693,7 +665,6 @@ def _openrouter_model_supports_tools(item: Any) -> bool:
         # Field absent / malformed / None — be permissive.
         return True
     return "tools" in params
-
 
 def fetch_openrouter_models(
     timeout: float = 8.0,
@@ -762,11 +733,9 @@ def fetch_openrouter_models(
     _openrouter_catalog_cache = curated
     return list(curated)
 
-
 def model_ids(*, force_refresh: bool = False) -> list[str]:
     """Return just the OpenRouter model-id strings."""
     return [mid for mid, _ in fetch_openrouter_models(force_refresh=force_refresh)]
-
 
 def get_curated_nous_model_ids() -> list[str]:
     """Return the curated Nous Portal model-id list.
@@ -785,14 +754,12 @@ def get_curated_nous_model_ids() -> list[str]:
         return list(remote)
     return list(_PROVIDER_MODELS.get("nous", []))
 
-
 # ---------------------------------------------------------------------------
 # Pricing helpers — fetch live pricing from OpenRouter-compatible /v1/models
 # ---------------------------------------------------------------------------
 
 # Cache: maps model_id → {"prompt": str, "completion": str} per endpoint
 _pricing_cache: dict[str, dict[str, dict[str, str]]] = {}
-
 
 def _format_price_per_mtok(per_token_str: str) -> str:
     """Convert a per-token price string to a human-friendly $/Mtok string.
@@ -816,7 +783,6 @@ def _format_price_per_mtok(per_token_str: str) -> str:
         return "free"
     per_m = val * 1_000_000
     return f"${per_m:.2f}"
-
 
 def fetch_models_with_pricing(
     api_key: str | None = None,
@@ -868,14 +834,11 @@ def fetch_models_with_pricing(
     _pricing_cache[cache_key] = result
     return result
 
-
 def _resolve_openrouter_api_key() -> str:
     """Best-effort OpenRouter API key for pricing fetch."""
     return os.getenv("OPENROUTER_API_KEY", "").strip()
 
-
 _DEFAULT_NOUS_INFERENCE_BASE = "https://inference-api.nousresearch.com"
-
 
 def _resolve_nous_pricing_credentials() -> tuple[str, str]:
     """Return ``(api_key, base_url)`` for Nous Portal pricing.
@@ -891,7 +854,6 @@ def _resolve_nous_pricing_credentials() -> tuple[str, str]:
     """
     # auth module removed — return default base URL with empty key
     return ("", _DEFAULT_NOUS_INFERENCE_BASE)
-
 
 def get_pricing_for_provider(provider: str, *, force_refresh: bool = False) -> dict[str, dict[str, str]]:
     """Return live pricing for providers that support it (openrouter, nous, novita)."""
@@ -918,7 +880,6 @@ def get_pricing_for_provider(provider: str, *, force_refresh: bool = False) -> d
                 force_refresh=force_refresh,
             )
     return {}
-
 
 def _fetch_novita_pricing(
     timeout: float = 8.0,
@@ -977,14 +938,12 @@ def _fetch_novita_pricing(
     _pricing_cache[cache_key] = result
     return result
 
-
 # All provider IDs and aliases that are valid for the provider:model syntax.
 _KNOWN_PROVIDER_NAMES: set[str] = (
     set(_PROVIDER_LABELS.keys())
     | set(_PROVIDER_ALIASES.keys())
     | {"openrouter", "custom"}
 )
-
 
 def list_available_providers() -> list[dict[str, str]]:
     """Return info about all providers the user could use with ``provider:model``.
@@ -1040,7 +999,6 @@ def list_available_providers() -> list[dict[str, str]]:
         })
     return result
 
-
 def parse_model_input(raw: str, current_provider: str) -> tuple[str, str]:
     """Parse ``/model`` input into ``(provider, model)``.
 
@@ -1076,7 +1034,6 @@ def parse_model_input(raw: str, current_provider: str) -> tuple[str, str]:
             return (normalize_provider(provider_part), model_part)
     return (current_provider, stripped)
 
-
 def _get_custom_base_url() -> str:
     """Get the custom endpoint base_url from config.yaml."""
     try:
@@ -1088,7 +1045,6 @@ def _get_custom_base_url() -> str:
     except Exception:
         pass
     return ""
-
 
 def curated_models_for_provider(
     provider: Optional[str],
@@ -1114,12 +1070,10 @@ def curated_models_for_provider(
     models = _PROVIDER_MODELS.get(normalized, [])
     return [(m, "") for m in models]
 
-
 def _provider_keys(provider: str) -> set[str]:
     key = (provider or "").strip().lower()
     normalized = normalize_provider(provider)
     return {k for k in (key, normalized) if k}
-
 
 def _model_in_provider_catalog(name_lower: str, providers: set[str]) -> bool:
     return any(
@@ -1128,11 +1082,9 @@ def _model_in_provider_catalog(name_lower: str, providers: set[str]) -> bool:
         for model in _PROVIDER_MODELS.get(provider, [])
     )
 
-
 _AGGREGATOR_PROVIDERS = frozenset(
     {"nous", "openrouter", "copilot", "kilocode"}
 )
-
 
 def _resolve_static_model_alias(
     name_lower: str,
@@ -1180,7 +1132,6 @@ def _resolve_static_model_alias(
             return provider, matched
 
     return None
-
 
 def detect_static_provider_for_model(
     model_name: str,
@@ -1232,7 +1183,6 @@ def detect_static_provider_for_model(
 
     return None
 
-
 def detect_provider_for_model(
     model_name: str,
     current_provider: str,
@@ -1271,7 +1221,6 @@ def detect_provider_for_model(
 
     return None
 
-
 def _find_openrouter_slug(model_name: str) -> Optional[str]:
     """Find the full OpenRouter model slug for a bare or partial model name.
 
@@ -1298,7 +1247,6 @@ def _find_openrouter_slug(model_name: str) -> Optional[str]:
 
     return None
 
-
 def normalize_provider(provider: Optional[str]) -> str:
     """Normalize provider aliases to Hermes' canonical provider ids.
 
@@ -1309,7 +1257,6 @@ def normalize_provider(provider: Optional[str]) -> str:
     normalized = (provider or "openrouter").strip().lower()
     return _PROVIDER_ALIASES.get(normalized, normalized)
 
-
 def provider_label(provider: Optional[str]) -> str:
     """Return a human-friendly label for a provider id or alias."""
     original = (provider or "openrouter").strip()
@@ -1318,7 +1265,6 @@ def provider_label(provider: Optional[str]) -> str:
         return "Auto"
     normalized = normalize_provider(normalized)
     return _PROVIDER_LABELS.get(normalized, original or "OpenRouter")
-
 
 # Models that support OpenAI Priority Processing (service_tier="priority").
 # See https://openai.com/api-priority-processing/ for the canonical list.
@@ -1336,7 +1282,6 @@ _OPENAI_FAST_MODE_PREFIXES: tuple[str, ...] = (
     "o4",
 )
 
-
 def _is_openai_fast_model(model_id: Optional[str]) -> bool:
     """Return True if the model is an OpenAI flagship eligible for Priority Processing."""
     raw = _strip_vendor_prefix(str(model_id or ""))
@@ -1349,7 +1294,6 @@ def _is_openai_fast_model(model_id: Optional[str]) -> bool:
         return False
     return any(base.startswith(prefix) for prefix in _OPENAI_FAST_MODE_PREFIXES)
 
-
 # Models that support Anthropic Fast Mode (speed="fast").
 # See https://platform.claude.com/docs/en/build-with-claude/fast-mode
 #
@@ -1358,7 +1302,6 @@ def _is_openai_fast_model(model_id: Optional[str]) -> bool:
 # _is_third_party_anthropic_endpoint in agent/anthropic_adapter.py), so
 # third-party proxies that would reject the beta header are protected.
 
-
 def _strip_vendor_prefix(model_id: str) -> str:
     """Strip vendor/ prefix from a model ID (e.g. 'anthropic/claude-opus-4-6' -> 'claude-opus-4-6')."""
     raw = str(model_id or "").strip().lower()
@@ -1366,11 +1309,9 @@ def _strip_vendor_prefix(model_id: str) -> str:
         raw = raw.split("/", 1)[1]
     return raw
 
-
 def model_supports_fast_mode(model_id: Optional[str]) -> bool:
     """Return whether Hermes should expose the /fast toggle for this model."""
     return _is_anthropic_fast_model(model_id) or _is_openai_fast_model(model_id)
-
 
 def _is_anthropic_fast_model(model_id: Optional[str]) -> bool:
     """Return True if the model accepts the Anthropic Fast Mode ``speed`` param.
@@ -1390,7 +1331,6 @@ def _is_anthropic_fast_model(model_id: Optional[str]) -> bool:
     # Only Opus 4.6 supports the speed=fast parameter at present.
     return "opus-4-6" in base or "opus-4.6" in base
 
-
 def resolve_fast_mode_overrides(model_id: Optional[str]) -> dict[str, Any] | None:
     """Return request_overrides for fast/priority mode, or None if unsupported.
 
@@ -1408,33 +1348,9 @@ def resolve_fast_mode_overrides(model_id: Optional[str]) -> dict[str, Any] | Non
         return {"speed": "fast"}
     return {"service_tier": "priority"}
 
-
 def _resolve_copilot_catalog_api_key() -> str:
-    """Best-effort GitHub token for fetching the Copilot model catalog.
-
-    Resolution order:
-      1. ``resolve_api_key_provider_credentials("copilot")`` — env vars
-         (``COPILOT_GITHUB_TOKEN`` / ``GH_TOKEN`` / ``GITHUB_TOKEN``) plus
-         the ``gh auth token`` CLI fallback.
-      2. ``read_credential_pool("copilot")`` — a token (typically a
-         ``gho_*`` from device-code login, or a fine-grained PAT) stored in
-         ``auth.json`` under ``credential_pool.copilot[]``. The pool is
-         populated by ``hermes auth add copilot`` and by ``_seed_from_env``
-         when the env var is set in ``~/.hermes/.env``.
-
-    Without (2), users whose only Copilot credential is in the pool see
-    the ``/model`` picker fall back to a stale hardcoded list because the
-    live catalog fetch silently 401s. To avoid wedging on a malformed pool
-    entry, each candidate is exchanged via ``exchange_copilot_token`` —
-    only entries that actually exchange successfully are returned, so a
-    later valid entry is reachable when an earlier one is unsupported.
-    """
-    # auth module removed — check COPILOT_API_KEY env var as fallback
-    api_key = os.environ.get("COPILOT_API_KEY", "").strip()
-    if api_key:
-        return api_key
+    """Copilot adapter removed."""
     return ""
-
 
 # Providers where models.dev is treated as authoritative: curated static
 # lists are kept only as an offline fallback and to capture custom additions
@@ -1453,7 +1369,6 @@ def _resolve_copilot_catalog_api_key() -> str:
 _MODELS_DEV_PREFERRED: frozenset[str] = frozenset({
     "deepseek",
 })
-
 
 def _merge_with_models_dev(provider: str, curated: list[str]) -> list[str]:
     """Merge curated list with fresh models.dev entries for a preferred provider.
@@ -1490,7 +1405,6 @@ def _merge_with_models_dev(provider: str, curated: list[str]) -> list[str]:
         seen_lower.add(key)
         merged.append(mid)
     return merged
-
 
 def provider_model_ids(provider: Optional[str], *, force_refresh: bool = False) -> list[str]:
     """Return the best known model catalog for a provider.
@@ -1650,7 +1564,6 @@ def provider_model_ids(provider: Optional[str], *, force_refresh: bool = False) 
         return _merge_with_models_dev(normalized, curated_static)
     return curated_static
 
-
 # ---------------------------------------------------------------------------
 # Generic disk cache for provider_model_ids() — keeps /model picker fast.
 # ---------------------------------------------------------------------------
@@ -1674,11 +1587,9 @@ def provider_model_ids(provider: Optional[str], *, force_refresh: bool = False) 
 
 _PROVIDER_MODELS_CACHE_TTL = 3600  # 1h
 
-
 def _provider_models_cache_path() -> Path:
     from hermes_constants import get_hermes_home
     return get_hermes_home() / "provider_models_cache.json"
-
 
 def _credential_fingerprint(provider: str) -> str:
     """Return a short hash representing the credentials that
@@ -1755,7 +1666,6 @@ def _credential_fingerprint(provider: str) -> str:
     # is a keyed-hash primitive and isn't flagged.
     return hashlib.blake2b(blob, digest_size=8).hexdigest()
 
-
 def _load_provider_models_cache() -> dict:
     """Return the full cache dict, or {} on any error."""
     try:
@@ -1768,7 +1678,6 @@ def _load_provider_models_cache() -> dict:
     except Exception:
         return {}
 
-
 def _save_provider_models_cache(data: dict) -> None:
     """Persist the cache dict. Best-effort — silent on any error."""
     try:
@@ -1778,7 +1687,6 @@ def _save_provider_models_cache(data: dict) -> None:
         atomic_json_write(path, data, indent=None)
     except Exception:
         pass
-
 
 def cached_provider_model_ids(
     provider: Optional[str],
@@ -1833,7 +1741,6 @@ def cached_provider_model_ids(
         return list(entry["models"])
     return list(live or [])
 
-
 def clear_provider_models_cache(provider: Optional[str] = None) -> None:
     """Drop a single provider's cache entry, or wipe the whole cache.
 
@@ -1854,7 +1761,6 @@ def clear_provider_models_cache(provider: Optional[str] = None) -> None:
             _save_provider_models_cache(cache)
     except Exception:
         pass
-
 
 def _fetch_anthropic_models(timeout: float = 5.0) -> Optional[list[str]]:
     """Fetch available models from the Anthropic /v1/models endpoint.
@@ -1927,7 +1833,6 @@ def _fetch_anthropic_models(timeout: float = 5.0) -> Optional[list[str]]:
         logging.getLogger(__name__).debug("Failed to fetch Anthropic models: %s", e)
         return None
 
-
 def _payload_items(payload: Any) -> list[dict[str, Any]]:
     if isinstance(payload, list):
         return [item for item in payload if isinstance(item, dict)]
@@ -1937,133 +1842,19 @@ def _payload_items(payload: Any) -> list[dict[str, Any]]:
             return [item for item in data if isinstance(item, dict)]
     return []
 
-
 def copilot_default_headers() -> dict[str, str]:
-    """Standard headers for Copilot API requests.
+    """Copilot adapter removed."""
+    return {}
 
-    Includes Openai-Intent and x-initiator headers that opencode and the
-    Copilot CLI send on every request.
-    """
-    try:
-        from hermes_cli.copilot_auth import copilot_request_headers
-        return copilot_request_headers(is_agent_turn=True)
-    except ImportError:
-        return {
-            "Editor-Version": COPILOT_EDITOR_VERSION,
-            "User-Agent": "HermesAgent/1.0",
-            "Openai-Intent": "conversation-edits",
-            "x-initiator": "agent",
-        }
-
-
-def _copilot_catalog_item_is_text_model(item: dict[str, Any]) -> bool:
-    model_id = str(item.get("id") or "").strip()
-    if not model_id:
-        return False
-
-    if item.get("model_picker_enabled") is False:
-        return False
-
-    capabilities = item.get("capabilities")
-    if isinstance(capabilities, dict):
-        model_type = str(capabilities.get("type") or "").strip().lower()
-        if model_type and model_type != "chat":
-            return False
-
-    supported_endpoints = item.get("supported_endpoints")
-    if isinstance(supported_endpoints, list):
-        normalized_endpoints = {
-            str(endpoint).strip()
-            for endpoint in supported_endpoints
-            if str(endpoint).strip()
-        }
-        if normalized_endpoints and not normalized_endpoints.intersection(
-            {"/chat/completions", "/responses", "/v1/messages"}
-        ):
-            return False
-
-    return True
-
-
-def fetch_github_model_catalog(
-    api_key: Optional[str] = None, timeout: float = 5.0
-) -> Optional[list[dict[str, Any]]]:
-    """Fetch the live GitHub Copilot model catalog for this account."""
-    attempts: list[dict[str, str]] = []
-    if api_key:
-        attempts.append({
-            **copilot_default_headers(),
-            "Authorization": f"Bearer {api_key}",
-        })
-    attempts.append(copilot_default_headers())
-
-    for headers in attempts:
-        req = urllib.request.Request(COPILOT_MODELS_URL, headers=headers)
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                data = json.loads(resp.read().decode())
-                items = _payload_items(data)
-                models: list[dict[str, Any]] = []
-                seen_ids: set[str] = set()
-                for item in items:
-                    if not _copilot_catalog_item_is_text_model(item):
-                        continue
-                    model_id = str(item.get("id") or "").strip()
-                    if not model_id or model_id in seen_ids:
-                        continue
-                    seen_ids.add(model_id)
-                    models.append(item)
-                if models:
-                    return models
-        except Exception:
-            continue
+def fetch_github_model_catalog(api_key: object = None, timeout: float = 5.0) -> object:
+    """Copilot adapter removed."""
     return None
-
 
 # ─── Copilot catalog context-window helpers ─────────────────────────────────
 
-# Module-level cache: {model_id: max_prompt_tokens}
-_copilot_context_cache: dict[str, int] = {}
-_copilot_context_cache_time: float = 0.0
-_COPILOT_CONTEXT_CACHE_TTL = 3600  # 1 hour
-
-
-def get_copilot_model_context(model_id: str, api_key: Optional[str] = None) -> Optional[int]:
-    """Look up max_prompt_tokens for a Copilot model from the live /models API.
-
-    Results are cached in-process for 1 hour to avoid repeated API calls.
-    Returns the token limit or None if not found.
-    """
-    global _copilot_context_cache, _copilot_context_cache_time
-
-    # Serve from cache if fresh
-    if _copilot_context_cache and (time.time() - _copilot_context_cache_time < _COPILOT_CONTEXT_CACHE_TTL):
-        if model_id in _copilot_context_cache:
-            return _copilot_context_cache[model_id]
-        # Cache is fresh but model not in it — don't re-fetch
-        return None
-
-    # Fetch and populate cache
-    catalog = fetch_github_model_catalog(api_key=api_key)
-    if not catalog:
-        return None
-
-    cache: dict[str, int] = {}
-    for item in catalog:
-        mid = str(item.get("id") or "").strip()
-        if not mid:
-            continue
-        caps = item.get("capabilities") or {}
-        limits = caps.get("limits") or {}
-        max_prompt = limits.get("max_prompt_tokens")
-        if isinstance(max_prompt, int) and max_prompt > 0:
-            cache[mid] = max_prompt
-
-    _copilot_context_cache = cache
-    _copilot_context_cache_time = time.time()
-
-    return cache.get(model_id)
-
+def get_copilot_model_context(model_id: str, api_key: object = None) -> object:
+    """Copilot adapter removed."""
+    return None
 
 def _is_github_models_base_url(base_url: Optional[str]) -> bool:
     normalized = (base_url or "").strip().rstrip("/").lower()
@@ -2072,7 +1863,6 @@ def _is_github_models_base_url(base_url: Optional[str]) -> bool:
         or normalized.startswith("https://models.github.ai/inference")
         or normalized.startswith("https://models.inference.ai.azure.com")
     )
-
 
 def _lmstudio_server_root(base_url: Optional[str]) -> Optional[str]:
     """Strip ``/v1`` suffix from an LM Studio base URL to get the native API root.
@@ -2084,7 +1874,6 @@ def _lmstudio_server_root(base_url: Optional[str]) -> Optional[str]:
         root = root[:-3].rstrip("/")
     return root or None
 
-
 def _lmstudio_request_headers(api_key: Optional[str] = None) -> dict:
     """Build HTTP headers for LM Studio native API requests."""
     headers = {"User-Agent": _HERMES_USER_AGENT}
@@ -2092,7 +1881,6 @@ def _lmstudio_request_headers(api_key: Optional[str] = None) -> dict:
     if token:
         headers["Authorization"] = f"Bearer {token}"
     return headers
-
 
 def _lmstudio_fetch_raw_models(
     api_key: Optional[str] = None,
@@ -2140,7 +1928,6 @@ def _lmstudio_fetch_raw_models(
         return None
     return raw_models
 
-
 def probe_lmstudio_models(
     api_key: Optional[str] = None,
     base_url: Optional[str] = None,
@@ -2171,7 +1958,6 @@ def probe_lmstudio_models(
             keys.append(key)
     return keys
 
-
 def fetch_lmstudio_models(
     api_key: Optional[str] = None,
     base_url: Optional[str] = None,
@@ -2189,7 +1975,6 @@ def fetch_lmstudio_models(
     """
     models = probe_lmstudio_models(api_key=api_key, base_url=base_url, timeout=timeout)
     return models or []
-
 
 def ensure_lmstudio_model_loaded(
     model: str,
@@ -2259,7 +2044,6 @@ def ensure_lmstudio_model_loaded(
         return None
     return target_context_length
 
-
 def lmstudio_model_reasoning_options(
     model: str,
     base_url: Optional[str],
@@ -2292,176 +2076,21 @@ def lmstudio_model_reasoning_options(
         return []
     return []
 
-
-def _fetch_github_models(api_key: Optional[str] = None, timeout: float = 5.0) -> Optional[list[str]]:
-    catalog = fetch_github_model_catalog(api_key=api_key, timeout=timeout)
-    if not catalog:
-        return None
-    return [item.get("id", "") for item in catalog if item.get("id")]
-
-
-_COPILOT_MODEL_ALIASES = {
-    "openai/gpt-5": "gpt-5-mini",
-    "openai/gpt-5-chat": "gpt-5-mini",
-    "openai/gpt-5-mini": "gpt-5-mini",
-    "openai/gpt-5-nano": "gpt-5-mini",
-    "openai/gpt-4.1": "gpt-4.1",
-    "openai/gpt-4.1-mini": "gpt-4.1",
-    "openai/gpt-4.1-nano": "gpt-4.1",
-    "openai/gpt-4o": "gpt-4o",
-    "openai/gpt-4o-mini": "gpt-4o-mini",
-    "openai/o1": "gpt-5.2",
-    "openai/o1-mini": "gpt-5-mini",
-    "openai/o1-preview": "gpt-5.2",
-    "openai/o3": "gpt-5.3-codex",
-    "openai/o3-mini": "gpt-5-mini",
-    "openai/o4-mini": "gpt-5-mini",
-    "anthropic/claude-opus-4.6": "claude-opus-4.6",
-    "anthropic/claude-sonnet-4.6": "claude-sonnet-4.6",
-    "anthropic/claude-sonnet-4": "claude-sonnet-4",
-    "anthropic/claude-sonnet-4.5": "claude-sonnet-4.5",
-    "anthropic/claude-haiku-4.5": "claude-haiku-4.5",
-    # Dash-notation fallbacks: Hermes' default Claude IDs elsewhere use
-    # hyphens (anthropic native format), but Copilot's API only accepts
-    # dot-notation.  Accept both so users who configure copilot + a
-    # default hyphenated Claude model don't hit HTTP 400
-    # "model_not_supported".  See issue #6879.
-    "claude-opus-4-6": "claude-opus-4.6",
-    "claude-sonnet-4-6": "claude-sonnet-4.6",
-    "claude-sonnet-4-0": "claude-sonnet-4",
-    "claude-sonnet-4-5": "claude-sonnet-4.5",
-    "claude-haiku-4-5": "claude-haiku-4.5",
-    "anthropic/claude-opus-4-6": "claude-opus-4.6",
-    "anthropic/claude-sonnet-4-6": "claude-sonnet-4.6",
-    "anthropic/claude-sonnet-4-0": "claude-sonnet-4",
-    "anthropic/claude-sonnet-4-5": "claude-sonnet-4.5",
-    "anthropic/claude-haiku-4-5": "claude-haiku-4.5",
-}
-
-
-def _copilot_catalog_ids(
-    catalog: Optional[list[dict[str, Any]]] = None,
-    api_key: Optional[str] = None,
-) -> set[str]:
-    if catalog is None and api_key:
-        catalog = fetch_github_model_catalog(api_key=api_key)
-    if not catalog:
-        return set()
-    return {
-        str(item.get("id") or "").strip()
-        for item in catalog
-        if str(item.get("id") or "").strip()
-    }
-
-
-def normalize_copilot_model_id(
-    model_id: Optional[str],
-    *,
-    catalog: Optional[list[dict[str, Any]]] = None,
-    api_key: Optional[str] = None,
-) -> str:
-    raw = str(model_id or "").strip()
-    if not raw:
-        return ""
-
-    catalog_ids = _copilot_catalog_ids(catalog=catalog, api_key=api_key)
-    alias = _COPILOT_MODEL_ALIASES.get(raw)
-    if alias:
-        return alias
-
-    candidates = [raw]
-    if "/" in raw:
-        candidates.append(raw.split("/", 1)[1].strip())
-
-    if raw.endswith("-mini"):
-        candidates.append(raw[:-5])
-    if raw.endswith("-nano"):
-        candidates.append(raw[:-5])
-    if raw.endswith("-chat"):
-        candidates.append(raw[:-5])
-
-    seen: set[str] = set()
-    for candidate in candidates:
-        if not candidate or candidate in seen:
-            continue
-        seen.add(candidate)
-        if candidate in _COPILOT_MODEL_ALIASES:
-            return _COPILOT_MODEL_ALIASES[candidate]
-        if candidate in catalog_ids:
-            return candidate
-
-    if "/" in raw:
-        return raw.split("/", 1)[1].strip()
-    return raw
-
-
-def _github_reasoning_efforts_for_model_id(model_id: str) -> list[str]:
-    raw = (model_id or "").strip().lower()
-    if raw.startswith(("openai/o1", "openai/o3", "openai/o4", "o1", "o3", "o4")):
-        return list(COPILOT_REASONING_EFFORTS_O_SERIES)
-    normalized = normalize_copilot_model_id(model_id).lower()
-    if normalized.startswith("gpt-5"):
-        return list(COPILOT_REASONING_EFFORTS_GPT5)
+def _copilot_catalog_ids(catalog: object = None, api_key: object = None) -> list[str]:
+    """Copilot adapter removed."""
     return []
 
+def normalize_copilot_model_id(model_id: str, catalog: object = None, api_key: object = None) -> str:
+    """Copilot adapter removed — identity pass-through."""
+    return str(model_id)
 
 def _should_use_copilot_responses_api(model_id: str) -> bool:
-    """Decide whether a Copilot model should use the Responses API.
+    """Copilot adapter removed."""
+    return False
 
-    Replicates opencode's ``shouldUseCopilotResponsesApi`` logic:
-    GPT-5+ models use Responses API, except ``gpt-5-mini`` which uses
-    Chat Completions.  All non-GPT models (Claude, Gemini, etc.) use
-    Chat Completions.
-    """
-    import re
-
-    match = re.match(r"^gpt-(\d+)", model_id)
-    if not match:
-        return False
-    major = int(match.group(1))
-    return major >= 5 and not model_id.startswith("gpt-5-mini")
-
-
-def copilot_model_api_mode(
-    model_id: Optional[str],
-    *,
-    catalog: Optional[list[dict[str, Any]]] = None,
-    api_key: Optional[str] = None,
-) -> str:
-    """Determine the API mode for a Copilot model.
-
-    Uses the model ID pattern (matching opencode's approach) as the
-    primary signal.  Falls back to the catalog's ``supported_endpoints``
-    only for models not covered by the pattern check.
-    """
-    # Fetch the catalog once so normalize + endpoint check share it
-    # (avoids two redundant network calls for non-GPT-5 models).
-    if catalog is None and api_key:
-        catalog = fetch_github_model_catalog(api_key=api_key)
-
-    normalized = normalize_copilot_model_id(model_id, catalog=catalog, api_key=api_key)
-    if not normalized:
-        return "chat_completions"
-
-    # Primary: model ID pattern (matches opencode's shouldUseCopilotResponsesApi)
-    if _should_use_copilot_responses_api(normalized):
-        return "codex_responses"
-
-    # Secondary: check catalog for non-GPT-5 models (Claude via /v1/messages, etc.)
-    if catalog:
-        catalog_entry = next((item for item in catalog if item.get("id") == normalized), None)
-        if isinstance(catalog_entry, dict):
-            supported_endpoints = {
-                str(endpoint).strip()
-                for endpoint in (catalog_entry.get("supported_endpoints") or [])
-                if str(endpoint).strip()
-            }
-            # For non-GPT-5 models, check if they only support messages API
-            if "/v1/messages" in supported_endpoints and "/chat/completions" not in supported_endpoints:
-                return "anthropic_messages"
-
-    return "chat_completions"
-
+def copilot_model_api_mode(model_id: str, catalog: object = None, api_key: object = None) -> object:
+    """Copilot adapter removed."""
+    return None
 
 # Azure Foundry model families that require the Responses API.  Azure
 # rejects /chat/completions against these deployments with
@@ -2478,7 +2107,6 @@ _AZURE_FOUNDRY_RESPONSES_PREFIXES = (
     "o3",          # o3, o3-mini
     "o4",          # o4, o4-mini
 )
-
 
 def azure_foundry_model_api_mode(model_name: Optional[str]) -> Optional[str]:
     """Infer Azure Foundry api_mode from a deployment/model name.
@@ -2508,7 +2136,6 @@ def azure_foundry_model_api_mode(model_name: Optional[str]) -> Optional[str]:
             return "codex_responses"
     return None
 
-
 def normalize_opencode_model_id(provider_id: Optional[str], model_id: Optional[str]) -> str:
     """Normalize OpenCode config IDs to the bare model slug used in API requests."""
     provider = normalize_provider(provider_id)
@@ -2520,7 +2147,6 @@ def normalize_opencode_model_id(provider_id: Optional[str], model_id: Optional[s
     if current.lower().startswith(prefix):
         return current[len(prefix):]
     return current
-
 
 def opencode_model_api_mode(provider_id: Optional[str], model_id: Optional[str]) -> str:
     """Determine the API mode for an OpenCode Zen / Go model.
@@ -2557,50 +2183,9 @@ def opencode_model_api_mode(provider_id: Optional[str], model_id: Optional[str])
 
     return "chat_completions"
 
-
-def github_model_reasoning_efforts(
-    model_id: Optional[str],
-    *,
-    catalog: Optional[list[dict[str, Any]]] = None,
-    api_key: Optional[str] = None,
-) -> list[str]:
-    """Return supported reasoning-effort levels for a Copilot-visible model."""
-    normalized = normalize_copilot_model_id(model_id, catalog=catalog, api_key=api_key)
-    if not normalized:
-        return []
-
-    catalog_entry = None
-    if catalog is not None:
-        catalog_entry = next((item for item in catalog if item.get("id") == normalized), None)
-    elif api_key:
-        fetched_catalog = fetch_github_model_catalog(api_key=api_key)
-        if fetched_catalog:
-            catalog_entry = next((item for item in fetched_catalog if item.get("id") == normalized), None)
-
-    if catalog_entry is not None:
-        capabilities = catalog_entry.get("capabilities")
-        if isinstance(capabilities, dict):
-            supports = capabilities.get("supports")
-            if isinstance(supports, dict):
-                efforts = supports.get("reasoning_effort")
-                if isinstance(efforts, list):
-                    normalized_efforts = [
-                        str(effort).strip().lower()
-                        for effort in efforts
-                        if str(effort).strip()
-                    ]
-                    return list(dict.fromkeys(normalized_efforts))
-            return []
-        legacy_capabilities = {
-            str(capability).strip().lower()
-            for capability in catalog_entry.get("capabilities", [])
-            if str(capability).strip()
-        }
-        if "reasoning" not in legacy_capabilities:
-            return []
-
-    return _github_reasoning_efforts_for_model_id(str(model_id or normalized))
-
+def github_model_reasoning_efforts(model_id: str, catalog: object = None, api_key: object = None) -> list[str]:
+    """Copilot adapter removed."""
+    return []
 
 def probe_api_models(
     api_key: Optional[str],
@@ -2679,7 +2264,6 @@ def probe_api_models(
         "used_fallback": False,
     }
 
-
 def fetch_api_models(
     api_key: Optional[str],
     base_url: Optional[str],
@@ -2693,15 +2277,11 @@ def fetch_api_models(
     """
     return probe_api_models(api_key, base_url, timeout=timeout, api_mode=api_mode).get("models")
 
-
 # ---------------------------------------------------------------------------
 # Ollama Cloud — merged model discovery with disk cache
 # ---------------------------------------------------------------------------
 
-
-
 _OLLAMA_CLOUD_CACHE_TTL = 3600  # 1 hour
-
 
 def _strip_ollama_cloud_suffix(model_id: str) -> str:
     """Strip :cloud / -cloud suffixes that models.dev appends to Ollama Cloud IDs.
@@ -2715,12 +2295,10 @@ def _strip_ollama_cloud_suffix(model_id: str) -> str:
             return model_id[: -len(suffix)]
     return model_id
 
-
 def _ollama_cloud_cache_path() -> Path:
     """Return the path for the Ollama Cloud model cache."""
     from hermes_constants import get_hermes_home
     return get_hermes_home() / "ollama_cloud_models_cache.json"
-
 
 def _load_ollama_cloud_cache(*, ignore_ttl: bool = False) -> Optional[dict]:
     """Load cached Ollama Cloud models from disk.
@@ -2748,7 +2326,6 @@ def _load_ollama_cloud_cache(*, ignore_ttl: bool = False) -> Optional[dict]:
         pass
     return None
 
-
 def _save_ollama_cloud_cache(models: list[str]) -> None:
     """Persist the merged Ollama Cloud model list to disk."""
     try:
@@ -2758,7 +2335,6 @@ def _save_ollama_cloud_cache(models: list[str]) -> None:
         atomic_json_write(cache_path, {"models": models, "cached_at": time.time()}, indent=None)
     except Exception:
         pass
-
 
 def fetch_ollama_cloud_models(
     api_key: Optional[str] = None,
@@ -2825,7 +2401,6 @@ def fetch_ollama_cloud_models(
         return stale["models"]
 
     return []
-
 
 def validate_requested_model(
     model_name: str,
