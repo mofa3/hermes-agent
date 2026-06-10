@@ -25,7 +25,6 @@ Usage:
 
 from typing import List, Dict, Any, Set, Optional
 
-
 # Shared tool list for CLI and all messaging platform toolsets.
 # Edit this once to update all platforms simultaneously.
 _HERMES_CORE_TOOLS = [
@@ -36,15 +35,10 @@ _HERMES_CORE_TOOLS = [
     # File manipulation
     "read_file", "write_file", "patch", "search_files",
     # Vision + image generation
-    "vision_analyze", "image_generate",
-    # Skills
+    "vision_analyze",     # Skills
         # Browser automation
-    "browser_navigate", "browser_snapshot", "browser_click",
-    "browser_type", "browser_scroll", "browser_back",
-    "browser_press", "browser_get_images",
-        # Text-to-speech
-    "text_to_speech",
-    # Planning & memory
+                    # Text-to-speech
+        # Planning & memory
     "todo", "memory",
     # Session history search
     "session_search",
@@ -76,10 +70,8 @@ _HERMES_CORE_TOOLS = [
 _HERMES_WEBHOOK_SAFE_TOOLS = [
     "web_search",
     "web_extract",
-    "vision_analyze",
-    "clarify",
+        "clarify",
 ]
-
 
 # Core toolset definitions
 # These can include individual tools or reference other toolsets
@@ -96,14 +88,12 @@ TOOLSETS = {
         "tools": ["web_search"],
         "includes": []
     },
-
     
     "vision": {
         "description": "Image analysis and vision tools",
         "tools": ["vision_analyze"],
         "includes": []
     },
-
     "video": {
         "description": "Video analysis and understanding tools (opt-in, not in default toolset)",
         "tools": ["video_analyze"],
@@ -115,7 +105,6 @@ TOOLSETS = {
         "tools": ["image_generate"],
         "includes": []
     },
-
     "video_gen": {
         "description": (
             "Video generation tools. Single ``video_generate`` tool covers "
@@ -126,7 +115,6 @@ TOOLSETS = {
         "tools": ["video_generate"],
         "includes": []
     },
-
     "computer_use": {
         "description": (
             "Background macOS desktop control via cua-driver — screenshots, "
@@ -136,7 +124,6 @@ TOOLSETS = {
         "tools": ["computer_use"],
         "includes": []
     },
-
     "terminal": {
         "description": "Terminal/command execution and process management tools",
         "tools": ["terminal", "process"],
@@ -158,10 +145,7 @@ TOOLSETS = {
     "browser": {
         "description": "Browser automation for web interaction (navigate, click, type, scroll, iframes, hold-click) with web search for finding URLs",
         "tools": [
-            "browser_navigate", "browser_snapshot", "browser_click",
-            "browser_type", "browser_scroll", "browser_back",
-            "browser_press", "browser_get_images",
-            "web_search"
+                                                "web_search"
         ],
         "includes": []
     },
@@ -177,7 +161,6 @@ TOOLSETS = {
         "tools": ["send_message"],
         "includes": []
     },
-
     
     "file": {
         "description": "File manipulation tools: read, write, patch (with fuzzy matching), and search (content + files)",
@@ -202,7 +185,6 @@ TOOLSETS = {
         "tools": ["memory"],
         "includes": []
     },
-
     "context_engine": {
         "description": "Runtime tools exposed by the active context engine",
         "tools": [],
@@ -232,7 +214,6 @@ TOOLSETS = {
         "tools": ["delegate_task"],
         "includes": []
     },
-
     # "honcho" toolset removed — Honcho is now a memory provider plugin.
     # Tools are injected via MemoryManager, not the toolset system.
 
@@ -254,7 +235,6 @@ TOOLSETS = {
         ],
         "includes": [],
     },
-
     "spotify": {
         "description": "Native Spotify playback, search, playlist, album, and library tools",
         "tools": [
@@ -263,8 +243,6 @@ TOOLSETS = {
         ],
         "includes": []
     },
-
-
     # Scenario-specific toolsets
     
     "debugging": {
@@ -276,7 +254,7 @@ TOOLSETS = {
     "safe": {
         "description": "Safe toolkit without terminal access",
         "tools": [],
-        "includes": ["web", "vision", "image_gen"]
+        "includes": ["web"]
     },
     
     # ==========================================================================
@@ -292,17 +270,12 @@ TOOLSETS = {
             "web_search", "web_extract",
             "terminal", "process",
             "read_file", "write_file", "patch", "search_files",
-            "vision_analyze",
-                        "browser_navigate", "browser_snapshot", "browser_click",
-            "browser_type", "browser_scroll", "browser_back",
-            "browser_press", "browser_get_images",
-                        "todo", "memory",
+                                                                                    "todo", "memory",
             "session_search",
             "execute_code", "delegate_task",
         ],
         "includes": []
     },
-
     "hermes-api-server": {
         "description": "OpenAI-compatible API server — full agent tools accessible via HTTP (no interactive UI tools like clarify or send_message)",
         "tools": [
@@ -313,13 +286,9 @@ TOOLSETS = {
             # File manipulation
             "read_file", "write_file", "patch", "search_files",
             # Vision + image generation
-            "vision_analyze", "image_generate",
-            # Skills
+            "vision_analyze",             # Skills
                         # Browser automation
-            "browser_navigate", "browser_snapshot", "browser_click",
-            "browser_type", "browser_scroll", "browser_back",
-            "browser_press", "browser_get_images",
-                        # Planning & memory
+                                                            # Planning & memory
             "todo", "memory",
             # Session history search
             "session_search",
@@ -329,7 +298,6 @@ TOOLSETS = {
             "cronjob",
             # Home Assistant smart home control (gated on HASS_TOKEN via check_fn)
             "ha_list_entities", "ha_get_state", "ha_list_services", "ha_call_service",
-
         ],
         "includes": []
     },
@@ -339,7 +307,6 @@ TOOLSETS = {
         "tools": _HERMES_CORE_TOOLS,
         "includes": []
     },
-
     "hermes-cron": {
         # Mirrors hermes-cli so cron's "default" toolset is the same set of
         # core tools users see interactively — then `hermes tools` filters
@@ -350,7 +317,6 @@ TOOLSETS = {
         "tools": _HERMES_CORE_TOOLS,
         "includes": []
     },
-
     # --- Enterprise platform toolsets ---
 
     "hermes-feishu": {
@@ -358,27 +324,22 @@ TOOLSETS = {
         "tools": _HERMES_CORE_TOOLS,
         "includes": []
     },
-
     "hermes-wecom": {
         "description": "WeCom bot toolset - enterprise WeChat messaging (full access)",
         "tools": _HERMES_CORE_TOOLS,
         "includes": []
     },
-
     "hermes-wecom-callback": {
         "description": "WeCom callback toolset - enterprise self-built app messaging (full access)",
         "tools": _HERMES_CORE_TOOLS,
         "includes": []
     },
-
     "hermes-webhook": {
         "description": "Webhook toolset - receive and process external webhook events",
         "tools": _HERMES_WEBHOOK_SAFE_TOOLS,
         "includes": []
     }
 }
-
-
 
 def get_toolset(name: str) -> Optional[Dict[str, Any]]:
     """
@@ -429,7 +390,6 @@ def get_toolset(name: str) -> Optional[Dict[str, Any]]:
         "tools": registry.get_tool_names_for_toolset(registry_toolset),
         "includes": [],
     }
-
 
 def resolve_toolset(name: str, visited: Set[str] = None) -> List[str]:
     """
@@ -504,7 +464,6 @@ def resolve_toolset(name: str, visited: Set[str] = None) -> List[str]:
     
     return sorted(tools)
 
-
 def resolve_multiple_toolsets(toolset_names: List[str]) -> List[str]:
     """
     Resolve multiple toolsets and combine their tools.
@@ -523,7 +482,6 @@ def resolve_multiple_toolsets(toolset_names: List[str]) -> List[str]:
     
     return sorted(all_tools)
 
-
 def _get_plugin_toolset_names() -> Set[str]:
     """Return toolset names registered by plugins (from the tool registry).
 
@@ -540,7 +498,6 @@ def _get_plugin_toolset_names() -> Set[str]:
     except Exception:
         return set()
 
-
 def _get_registry_toolset_aliases() -> Dict[str, str]:
     """Return explicit toolset aliases registered in the live registry."""
     try:
@@ -548,7 +505,6 @@ def _get_registry_toolset_aliases() -> Dict[str, str]:
         return registry.get_registered_toolset_aliases()
     except Exception:
         return {}
-
 
 def get_all_toolsets() -> Dict[str, Dict[str, Any]]:
     """
@@ -574,7 +530,6 @@ def get_all_toolsets() -> Dict[str, Dict[str, Any]]:
             result[display_name] = toolset
     return result
 
-
 def get_toolset_names() -> List[str]:
     """
     Get names of all available toolsets (excluding aliases).
@@ -595,9 +550,6 @@ def get_toolset_names() -> List[str]:
             names.add(ts_name)
     return sorted(names)
 
-
-
-
 def validate_toolset(name: str) -> bool:
     """
     Check if a toolset name is valid.
@@ -616,7 +568,6 @@ def validate_toolset(name: str) -> bool:
     if name in _get_plugin_toolset_names():
         return True
     return name in _get_registry_toolset_aliases()
-
 
 def create_custom_toolset(
     name: str,
@@ -638,9 +589,6 @@ def create_custom_toolset(
         "tools": tools or [],
         "includes": includes or []
     }
-
-
-
 
 def get_toolset_info(name: str) -> Dict[str, Any]:
     """
@@ -667,9 +615,6 @@ def get_toolset_info(name: str) -> Dict[str, Any]:
         "tool_count": len(resolved_tools),
         "is_composite": bool(toolset["includes"])
     }
-
-
-
 
 if __name__ == "__main__":
     print("Toolsets System Demo")
