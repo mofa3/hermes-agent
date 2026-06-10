@@ -9054,10 +9054,9 @@ class HermesCLI:
                     fragment="",
                 ).geturl()
 
-            # Clear any existing browser sessions so the next tool call uses the new backend
+            # browser_tool removed
             try:
-                from tools.browser_tool import cleanup_all_browsers
-                cleanup_all_browsers()
+                pass
             except Exception:
                 pass
 
@@ -9105,11 +9104,7 @@ class HermesCLI:
             os.environ["BROWSER_CDP_URL"] = cdp_url
             # Eagerly start the CDP supervisor so pending_dialogs + frame_tree
             # show up in the next browser_snapshot.  No-op if already started.
-            try:
-                from tools.browser_tool import _ensure_cdp_supervisor  # type: ignore[import-not-found]
-                _ensure_cdp_supervisor("default")
-            except Exception:
-                pass
+            pass  # browser_tool removed
             print()
             print("🌐 Browser connected to live Chromium-family browser via CDP")
             print(f"   Endpoint: {cdp_url}")
@@ -9134,9 +9129,7 @@ class HermesCLI:
             if current:
                 os.environ.pop("BROWSER_CDP_URL", None)
                 try:
-                    from tools.browser_tool import cleanup_all_browsers, _stop_cdp_supervisor
-                    _stop_cdp_supervisor("default")
-                    cleanup_all_browsers()
+                    pass  # browser_tool removed
                 except Exception:
                     pass
                 print()
@@ -9175,21 +9168,13 @@ class HermesCLI:
                 except (OSError, Exception):
                     print("   Status: ⚠ not reachable (browser may not be running)")
             else:
-                try:
-                    from tools.browser_tool import _get_cloud_provider
-                    provider = _get_cloud_provider()
-                except Exception:
-                    provider = None
+                provider = None  # browser_tool removed
 
                 if provider is not None:
                     print(f"🌐 Browser: {provider.provider_name()} (cloud)")
                 else:
                     # Show engine info for local mode
-                    try:
-                        from tools.browser_tool import _get_browser_engine
-                        engine = _get_browser_engine()
-                    except Exception:
-                        engine = "auto"
+                    engine = "auto"  # browser_tool removed
                     if engine == "lightpanda":
                         print("🌐 Browser: local Lightpanda (agent-browser --engine lightpanda)")
                         print("   ⚡ Lightpanda: faster navigation, no screenshot support")
