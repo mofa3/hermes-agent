@@ -83,9 +83,18 @@ def prompt_choice(
 
 
 def _run_xai_oauth_login_from_setup() -> bool:
-    """Run xAI Grok OAuth login from setup wizard context.
-
-    The upstream auth helpers were removed during cleanup; this stub
-    always returns False so callers fall back gracefully.
-    """
+    """Stub — always returns False."""
     return False
+
+
+def _setup_webhooks():
+    """Stub — webhook setup flow removed."""
+
+
+def _setup_wecom_stub():
+    """Stub — WeCom setup flow removed."""
+
+
+def _setup_standard_platform(platform: dict):
+    """Stub — standard platform setup flow removed."""
+    print_info(f"  {platform.get('label', 'Unknown')} setup is not available.")

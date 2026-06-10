@@ -4583,7 +4583,7 @@ def _builtin_setup_fn(key: str):
     return {
         "webhooks": _s._setup_webhooks,
         "feishu": _setup_feishu,
-        "wecom": _setup_wecom,
+        "wecom": _s._setup_wecom_stub,
     }.get(key)
 
 
@@ -4612,6 +4612,7 @@ def _configure_platform(platform: dict) -> None:
         return
 
     if platform.get("vars"):
+        from hermes_cli.setup import _setup_standard_platform
         _setup_standard_platform(platform)
         return
 
