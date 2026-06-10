@@ -73,7 +73,6 @@ _VISION_DOWNLOAD_TIMEOUT = _resolve_download_timeout()
 # attacker-hosted multi-gigabyte files or decompression bombs.
 _VISION_MAX_DOWNLOAD_BYTES = 50 * 1024 * 1024
 
-
 def _image_url_shape_ok(url: str) -> bool:
     """HTTP(S) shape check only (scheme, netloc). No DNS."""
     if not url or not isinstance(url, str):
@@ -88,7 +87,6 @@ def _image_url_shape_ok(url: str) -> bool:
         return False
     return True
 
-
 def _validate_image_url(url: str) -> bool:
     """Validate image URL for sync callers and tests (SSRF via sync DNS check)."""
     if not _image_url_shape_ok(url):
@@ -97,14 +95,12 @@ def _validate_image_url(url: str) -> bool:
     from tools.url_safety import is_safe_url
     return is_safe_url(url)
 
-
 async def _validate_image_url_async(url: str) -> bool:
     """Validate remote image URL without blocking the event loop on DNS."""
     if not _image_url_shape_ok(url):
         return False
     from tools.url_safety import async_is_safe_url
     return await async_is_safe_url(url)
-
 
 def _detect_image_mime_type(image_path: Path) -> Optional[str]:
     """Return a MIME type when the file looks like a supported image."""
@@ -126,7 +122,6 @@ def _detect_image_mime_type(image_path: Path) -> Optional[str]:
         if "<svg" in head:
             return "image/svg+xml"
     return None
-
 
 def _is_retryable_download_error(error: Exception) -> bool:
     """Return True only for transient image-download failures worth retrying.
@@ -150,7 +145,6 @@ def _is_retryable_download_error(error: Exception) -> bool:
             return False
         return True
     return True
-
 
 async def _download_image(image_url: str, destination: Path, max_retries: int = 3) -> Path:
     """
@@ -262,7 +256,6 @@ async def _download_image(image_url: str, destination: Path, max_retries: int = 
         f"_download_image exited retry loop without attempting (max_retries={max_retries})"
     )
 
-
 def _determine_mime_type(image_path: Path) -> str:
     """
     Determine the MIME type of an image based on its file extension.
@@ -284,7 +277,6 @@ def _determine_mime_type(image_path: Path) -> str:
         '.svg': 'image/svg+xml'
     }
     return mime_types.get(extension, 'image/jpeg')
-
 
 def _image_to_base64_data_url(image_path: Path, mime_type: Optional[str] = None) -> str:
     """
@@ -310,7 +302,6 @@ def _image_to_base64_data_url(image_path: Path, mime_type: Optional[str] = None)
     data_url = f"data:{mime};base64,{encoded}"
     
     return data_url
-
 
 # Absolute hard ceiling for vision API payloads (20 MB) — above this, no major
 # provider accepts the image and we reject outright.
@@ -340,7 +331,6 @@ _EMBED_MAX_DIMENSION = 7900
 # rejects an image, we downscale to this target and retry once.
 _RESIZE_TARGET_BYTES = 5 * 1024 * 1024
 
-
 def _is_image_size_error(error: Exception) -> bool:
     """Detect if an API error is related to image or payload size."""
     err_str = str(error).lower()
@@ -349,7 +339,6 @@ def _is_image_size_error(error: Exception) -> bool:
         "request_too_large", "image_url", "invalid_request",
         "exceeds", "size limit",
     ))
-
 
 def _image_exceeds_dimension(image_path: Path, max_dimension: int) -> bool:
     """True if the image's longest side exceeds ``max_dimension`` px.
@@ -367,7 +356,6 @@ def _image_exceeds_dimension(image_path: Path, max_dimension: int) -> bool:
             return max(_img.size) > max_dimension
     except Exception:
         return False
-
 
 def _resize_image_for_vision(image_path: Path, mime_type: Optional[str] = None,
                               max_base64_bytes: int = _RESIZE_TARGET_BYTES,
@@ -511,7 +499,6 @@ def _resize_image_for_vision(image_path: Path, mime_type: Optional[str] = None,
     # Shouldn't reach here, but fall back to full encode
     return data_url or _image_to_base64_data_url(image_path, mime_type=mime_type)
 
-
 # ---------------------------------------------------------------------------
 # Native fast path: short-circuit the auxiliary LLM when the active main model
 # supports native vision. Instead of asking a separate LLM to describe the
@@ -522,7 +509,6 @@ def _resize_image_for_vision(image_path: Path, mime_type: Optional[str] = None,
 # tool_result image blocks / Responses input_image / OpenAI image_url tool
 # content. The main model then "sees" the pixels directly on its next turn.
 # ---------------------------------------------------------------------------
-
 
 def _supports_media_in_tool_results(provider: str, model: str) -> bool:
     """Whether the given provider+model combination accepts image content
@@ -595,7 +581,6 @@ def _supports_media_in_tool_results(provider: str, model: str) -> bool:
     # multimodal support empirically.
     return False
 
-
 def _should_use_native_vision_fast_path() -> bool:
     """Whether vision tools should attach the image to the main model directly
     instead of routing through the auxiliary vision LLM.
@@ -609,8 +594,6 @@ def _should_use_native_vision_fast_path() -> bool:
     """
     try:
         from agent.auxiliary_client import _read_main_provider, _read_main_model
-        from agent.image_routing import decide_image_input_mode, _lookup_supports_vision
-        from hermes_cli.config import load_config
 
         provider = _read_main_provider()
         model = _read_main_model()
@@ -624,7 +607,6 @@ def _should_use_native_vision_fast_path() -> bool:
     except Exception as exc:
         logger.debug("Native vision fast-path check failed: %s", exc)
         return False
-
 
 def _build_native_vision_tool_result(
     image_url: str,
@@ -679,7 +661,6 @@ def _build_native_vision_tool_result(
             "native_vision": True,
         },
     }
-
 
 async def _vision_analyze_native(
     image_url: str,
@@ -792,7 +773,6 @@ async def _vision_analyze_native(
                     temp_image_path.unlink()
             except Exception:
                 pass
-
 
 async def vision_analyze_tool(
     image_url: str,
@@ -1076,7 +1056,6 @@ async def vision_analyze_tool(
                     "Could not delete temporary file: %s", cleanup_error, exc_info=True
                 )
 
-
 def check_vision_requirements() -> bool:
     """Check if the configured runtime vision path can resolve a client.
 
@@ -1101,8 +1080,6 @@ def check_vision_requirements() -> bool:
         return client is not None
     except Exception:
         return False
-
-
 
 if __name__ == "__main__":
     """
@@ -1155,7 +1132,6 @@ if __name__ == "__main__":
     print("  # Debug logs capture all vision analysis calls and results")
     print("  # Logs saved to: ./logs/vision_tools_debug_UUID.json")
 
-
 # ---------------------------------------------------------------------------
 # Registry
 # ---------------------------------------------------------------------------
@@ -1189,7 +1165,6 @@ VISION_ANALYZE_SCHEMA = {
     }
 }
 
-
 def _handle_vision_analyze(args: Dict[str, Any], **kw: Any) -> Awaitable[str]:
     image_url = args.get("image_url", "")
     question = args.get("question", "")
@@ -1212,7 +1187,6 @@ def _handle_vision_analyze(args: Dict[str, Any], **kw: Any) -> Awaitable[str]:
     model = os.getenv("AUXILIARY_VISION_MODEL", "").strip() or None
     return vision_analyze_tool(image_url, full_prompt, model)
 
-
 registry.register(
     name="vision_analyze",
     toolset="vision",
@@ -1222,7 +1196,6 @@ registry.register(
     is_async=True,
     emoji="👁️",
 )
-
 
 # ---------------------------------------------------------------------------
 # Video Analysis Tool
@@ -1242,12 +1215,10 @@ _VIDEO_MIME_TYPES = {
 _MAX_VIDEO_BASE64_BYTES = 50 * 1024 * 1024  # 50 MB hard cap
 _VIDEO_SIZE_WARN_BYTES = 20 * 1024 * 1024
 
-
 def _detect_video_mime_type(video_path: Path) -> Optional[str]:
     """Return a video MIME type based on file extension, or None if unsupported."""
     ext = video_path.suffix.lower()
     return _VIDEO_MIME_TYPES.get(ext)
-
 
 def _video_to_base64_data_url(video_path: Path, mime_type: Optional[str] = None) -> str:
     """Convert a video file to a base64-encoded data URL."""
@@ -1255,7 +1226,6 @@ def _video_to_base64_data_url(video_path: Path, mime_type: Optional[str] = None)
     encoded = base64.b64encode(data).decode("ascii")
     mime = mime_type or _VIDEO_MIME_TYPES.get(video_path.suffix.lower(), "video/mp4")
     return f"data:{mime};base64,{encoded}"
-
 
 async def _download_video(video_url: str, destination: Path, max_retries: int = 3) -> Path:
     """Download video from URL with SSRF protection and retry."""
@@ -1329,7 +1299,6 @@ async def _download_video(video_url: str, destination: Path, max_retries: int = 
             f"_download_video exited retry loop without attempting (max_retries={max_retries})"
         )
     raise last_error
-
 
 async def video_analyze_tool(
     video_url: str,
@@ -1537,7 +1506,6 @@ async def video_analyze_tool(
                     "Could not delete temporary file: %s", cleanup_error, exc_info=True
                 )
 
-
 VIDEO_ANALYZE_SCHEMA = {
     "name": "video_analyze",
     "description": (
@@ -1563,7 +1531,6 @@ VIDEO_ANALYZE_SCHEMA = {
     },
 }
 
-
 def _handle_video_analyze(args: Dict[str, Any], **kw: Any) -> Awaitable[str]:
     video_url = args.get("video_url", "")
     question = args.get("question", "")
@@ -1574,7 +1541,6 @@ def _handle_video_analyze(args: Dict[str, Any], **kw: Any) -> Awaitable[str]:
     )
     model = os.getenv("AUXILIARY_VIDEO_MODEL", "").strip() or os.getenv("AUXILIARY_VISION_MODEL", "").strip() or None
     return video_analyze_tool(video_url, full_prompt, model)
-
 
 registry.register(
     name="video_analyze",

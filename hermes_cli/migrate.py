@@ -12,7 +12,6 @@ from typing import Any
 from hermes_cli.colors import Colors, color
 from hermes_cli.config import load_config
 
-
 def cmd_migrate(args: Any) -> int:
     """Dispatcher for ``hermes migrate <subtype>``."""
     sub = getattr(args, "migrate_type", None)
@@ -22,16 +21,8 @@ def cmd_migrate(args: Any) -> int:
     print("usage: hermes migrate xai [--apply] [--no-backup]", file=sys.stderr)
     return 2
 
-
 def cmd_migrate_xai(args: Any) -> int:
     """Run xAI May-15 model migration in dry-run or apply mode."""
-    from hermes_cli.xai_retirement import (
-        MIGRATION_GUIDE_URL,
-        RETIREMENT_DATE,
-        apply_migration,
-        find_retired_xai_refs,
-        format_issue,
-    )
 
     apply = bool(getattr(args, "apply", False))
     no_backup = bool(getattr(args, "no_backup", False))
@@ -106,7 +97,6 @@ def cmd_migrate_xai(args: Any) -> int:
         Colors.DIM,
     ))
     return 0
-
 
 def _resolve_config_path() -> Path:
     """Best-effort: locate the active config.yaml on disk."""

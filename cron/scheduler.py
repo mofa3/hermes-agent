@@ -45,7 +45,6 @@ from hermes_time import now as _hermes_now
 
 logger = logging.getLogger(__name__)
 
-
 class CronPromptInjectionBlocked(Exception):
     """Raised by _build_job_prompt when the fully-assembled prompt trips the
     injection scanner. Caught in run_job so the operator sees a clean
@@ -57,7 +56,6 @@ class CronPromptInjectionBlocked(Exception):
     malicious skill could carry an injection payload that reached the
     non-interactive (auto-approve) cron agent.
     """
-
 
 def _resolve_cron_disabled_toolsets(cfg: dict) -> list[str]:
     """Toolsets a cron-spawned agent must never receive.
@@ -80,7 +78,6 @@ def _resolve_cron_disabled_toolsets(cfg: dict) -> list[str]:
         if name and name not in disabled:
             disabled.append(name)
     return disabled
-
 
 def _resolve_cron_enabled_toolsets(job: dict, cfg: dict) -> list[str] | None:
     """Resolve the toolset list for a cron job.
@@ -171,7 +168,6 @@ _running_lock = threading.Lock()
 # ticks while keeping dispatch fire-and-forget, the same as the parallel pool.
 _sequential_pool: Optional[concurrent.futures.ThreadPoolExecutor] = None
 
-
 def _get_parallel_pool(max_workers: Optional[int]) -> concurrent.futures.ThreadPoolExecutor:
     """Return (or create) the persistent parallel pool."""
     global _parallel_pool, _parallel_pool_max_workers
@@ -184,7 +180,6 @@ def _get_parallel_pool(max_workers: Optional[int]) -> concurrent.futures.ThreadP
         )
         _parallel_pool_max_workers = max_workers
     return _parallel_pool
-
 
 def _get_sequential_pool() -> concurrent.futures.ThreadPoolExecutor:
     """Return (or create) the persistent single-thread sequential pool.
@@ -202,7 +197,6 @@ def _get_sequential_pool() -> concurrent.futures.ThreadPoolExecutor:
         )
     return _sequential_pool
 
-
 def _shutdown_parallel_pool() -> None:
     """Shut down the persistent pools on process exit."""
     global _parallel_pool, _parallel_pool_max_workers, _sequential_pool
@@ -214,25 +208,20 @@ def _shutdown_parallel_pool() -> None:
         _sequential_pool.shutdown(wait=True, cancel_futures=False)
         _sequential_pool = None
 
-
 atexit.register(_shutdown_parallel_pool)
-
 
 # Backward-compatible module override used by tests and emergency monkeypatches.
 _hermes_home: Path | None = None
 
-
 def _get_hermes_home() -> Path:
     """Resolve Hermes home dynamically while preserving test monkeypatch hooks."""
     return _hermes_home or get_hermes_home()
-
 
 def _get_lock_paths() -> tuple[Path, Path]:
     """Resolve cron lock paths at call time so profile/env changes are honored."""
     hermes_home = _get_hermes_home()
     lock_dir = hermes_home / "cron"
     return lock_dir, lock_dir / ".tick.lock"
-
 
 @contextmanager
 def _job_profile_context(job_id: str, profile: Optional[str]):
@@ -298,7 +287,6 @@ def _job_profile_context(job_id: str, profile: Optional[str]):
             if os.environ.get(k) != v:
                 os.environ[k] = v
 
-
 def _resolve_origin(job: dict) -> Optional[dict]:
     """Extract origin info from a job, preserving any extra routing metadata.
 
@@ -319,7 +307,6 @@ def _resolve_origin(job: dict) -> Optional[dict]:
     if platform and chat_id:
         return origin
     return None
-
 
 def _cron_job_origin_log_suffix(job: dict) -> str:
     """Return safe provenance details for security warnings about a cron job.
@@ -344,7 +331,6 @@ def _cron_job_origin_log_suffix(job: dict) -> str:
             fields.append(f"origin_{key}={text[:200]!r}")
     return " " + " ".join(fields) if fields else ""
 
-
 def _plugin_cron_env_var(platform_name: str) -> str:
     """Return the cron home-channel env var registered by a plugin platform.
 
@@ -361,7 +347,6 @@ def _plugin_cron_env_var(platform_name: str) -> str:
         pass
     return ""
 
-
 def _is_known_delivery_platform(platform_name: str) -> bool:
     """Whether ``platform_name`` is a valid cron delivery target.
 
@@ -373,7 +358,6 @@ def _is_known_delivery_platform(platform_name: str) -> bool:
     if name in _KNOWN_DELIVERY_PLATFORMS:
         return True
     return bool(_plugin_cron_env_var(name))
-
 
 def _resolve_home_env_var(platform_name: str) -> str:
     """Return the env var name for a platform's cron home channel.
@@ -387,7 +371,6 @@ def _resolve_home_env_var(platform_name: str) -> str:
         return env_var
     return _plugin_cron_env_var(name)
 
-
 def _get_home_target_chat_id(platform_name: str) -> str:
     """Return the configured home target chat/room ID for a delivery platform."""
     env_var = _resolve_home_env_var(platform_name)
@@ -399,7 +382,6 @@ def _get_home_target_chat_id(platform_name: str) -> str:
         if legacy:
             value = os.getenv(legacy, "")
     return value
-
 
 def _get_home_target_thread_id(platform_name: str) -> Optional[str]:
     """Return the optional thread/topic ID for a platform home target.
@@ -426,7 +408,6 @@ def _get_home_target_thread_id(platform_name: str) -> Optional[str]:
             value = os.getenv(f"{legacy}_THREAD_ID", "").strip()
     return value or None
 
-
 def _iter_home_target_platforms():
     """Iterate built-in + plugin platform names that expose a home channel.
 
@@ -441,7 +422,6 @@ def _iter_home_target_platforms():
                 yield entry.name
     except Exception:
         pass
-
 
 def cron_delivery_targets() -> list[dict]:
     """Return the platforms a cron job can auto-deliver to.
@@ -482,7 +462,6 @@ def cron_delivery_targets() -> list[dict]:
             }
         )
     return targets
-
 
 def _resolve_single_delivery_target(job: dict, deliver_value: str) -> Optional[dict]:
     """Resolve one concrete auto-delivery target for a cron job."""
@@ -569,7 +548,6 @@ def _resolve_single_delivery_target(job: dict, deliver_value: str) -> Optional[d
         "thread_id": _get_home_target_thread_id(platform_name),
     }
 
-
 def _normalize_deliver_value(deliver) -> str:
     """Normalize a stored/submitted ``deliver`` value to its canonical string form.
 
@@ -589,13 +567,11 @@ def _normalize_deliver_value(deliver) -> str:
         return ",".join(parts) if parts else "local"
     return str(deliver)
 
-
 # Routing intent tokens — resolved at fire time, not create time, so a
 # job created before Telegram was wired up will pick up Telegram once it
 # comes online.  ``all`` expands into the set of connected platforms
 # (those with a configured home chat_id) in _expand_routing_tokens.
 _ROUTING_TOKENS = frozenset({"all"})
-
 
 def _expand_routing_tokens(part: str) -> List[str]:
     """Expand a routing-intent token to concrete platform names.
@@ -613,7 +589,6 @@ def _expand_routing_tokens(part: str) -> List[str]:
         if _get_home_target_chat_id(platform_name):
             expanded.append(platform_name)
     return expanded
-
 
 def _resolve_delivery_targets(job: dict) -> List[dict]:
     """Resolve all concrete auto-delivery targets for a cron job.
@@ -647,18 +622,15 @@ def _resolve_delivery_targets(job: dict) -> List[dict]:
                 targets.append(target)
     return targets
 
-
 def _resolve_delivery_target(job: dict) -> Optional[dict]:
     """Resolve the concrete auto-delivery target for a cron job, if any."""
     targets = _resolve_delivery_targets(job)
     return targets[0] if targets else None
 
-
 # Media extension sets — audio routing is centralized in gateway.platforms.base
 # via should_send_media_as_audio() so Telegram-specific rules stay in one place.
 _VIDEO_EXTS = frozenset({'.mp4', '.mov', '.avi', '.mkv', '.webm', '.3gp'})
 _IMAGE_EXTS = frozenset({'.jpg', '.jpeg', '.png', '.webp', '.gif'})
-
 
 def _send_media_via_adapter(
     adapter,
@@ -714,7 +686,6 @@ def _send_media_via_adapter(
                 )
         except Exception as e:
             logger.warning("Job '%s': failed to send media %s: %s", job.get("id", "?"), media_path, e)
-
 
 def _deliver_result(job: dict, content: str, adapters=None, loop=None) -> Optional[str]:
     """
@@ -910,11 +881,9 @@ def _deliver_result(job: dict, content: str, adapters=None, loop=None) -> Option
         return "; ".join(delivery_errors)
     return None
 
-
 _DEFAULT_SCRIPT_TIMEOUT = 120  # seconds
 # Backward-compatible module override used by tests and emergency monkeypatches.
 _SCRIPT_TIMEOUT = _DEFAULT_SCRIPT_TIMEOUT
-
 
 def _get_script_timeout() -> int:
     """Resolve cron pre-run script timeout from module/env/config with a safe default."""
@@ -947,7 +916,6 @@ def _get_script_timeout() -> int:
         logger.debug("Failed to load cron script timeout from config: %s", exc)
 
     return _DEFAULT_SCRIPT_TIMEOUT
-
 
 def _run_job_script(script_path: str) -> tuple[bool, str]:
     """Execute a cron job's data-collection script and capture its output.
@@ -1075,7 +1043,6 @@ def _run_job_script(script_path: str) -> tuple[bool, str]:
     except Exception as exc:
         return False, f"Script execution failed: {exc}"
 
-
 def _parse_wake_gate(script_output: str) -> bool:
     """Parse the last non-empty stdout line of a cron job's pre-check script
     as a wake gate.
@@ -1100,7 +1067,6 @@ def _parse_wake_gate(script_output: str) -> bool:
     if not isinstance(gate, dict):
         return True
     return gate.get("wakeAgent", True) is not False
-
 
 def _build_job_prompt(job: dict, prerun_script: Optional[tuple] = None) -> str:
     """Build the effective prompt for a cron job, optionally loading one or more skills first.
@@ -1216,7 +1182,6 @@ def _build_job_prompt(job: dict, prerun_script: Optional[tuple] = None) -> str:
 
     from tools.skills_tool import skill_view
     from tools.skill_usage import bump_use
-    from agent.skill_bundles import build_bundle_invocation_message, resolve_bundle_command_key
 
     parts = []
     skipped: list[str] = []
@@ -1288,7 +1253,6 @@ def _build_job_prompt(job: dict, prerun_script: Optional[tuple] = None) -> str:
         parts.extend(["", f"The user has provided the following instruction alongside the skill invocation: {prompt}"])
     return _scan_assembled_cron_prompt("\n".join(parts), job, has_skills=True)
 
-
 def _scan_assembled_cron_prompt(assembled: str, job: dict, *, has_skills: bool = False) -> str:
     """Scan the fully-assembled cron prompt for injection patterns. Raises
     ``CronPromptInjectionBlocked`` when a match fires so ``run_job`` can
@@ -1335,13 +1299,11 @@ def _scan_assembled_cron_prompt(assembled: str, job: dict, *, has_skills: bool =
         raise CronPromptInjectionBlocked(scan_error)
     return assembled
 
-
 def run_job(job: dict) -> tuple[bool, str, str, Optional[str]]:
     """Execute a single cron job, applying any per-job profile override."""
     job_id = job["id"]
     with _job_profile_context(job_id, job.get("profile")):
         return _run_job_impl(job)
-
 
 def _run_job_impl(job: dict) -> tuple[bool, str, str, Optional[str]]:
     """
@@ -1980,7 +1942,6 @@ def _run_job_impl(job: dict) -> tuple[bool, str, str, Optional[str]]:
         except Exception as e:
             logger.debug("Job '%s': failed to reap stale auxiliary clients: %s", job_id, e)
 
-
 def tick(verbose: bool = True, adapters=None, loop=None, sync: bool = True) -> int:
     """
     Check and run all due jobs.
@@ -2230,7 +2191,6 @@ def tick(verbose: bool = True, adapters=None, loop=None, sync: bool = True) -> i
             except (OSError, IOError):
                 pass
         lock_fd.close()
-
 
 if __name__ == "__main__":
     tick(verbose=True)

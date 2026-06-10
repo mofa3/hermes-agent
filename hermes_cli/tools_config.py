@@ -18,7 +18,6 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Set
 
-
 from hermes_cli.config import (
     cfg_get,
     load_config, save_config, get_env_value, save_env_value,
@@ -35,7 +34,6 @@ from utils import base_url_hostname, is_truthy_value
 logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).parent.parent.resolve()
-
 
 # ─── UI Helpers (shared with setup.py) ────────────────────────────────────────
 
@@ -81,7 +79,6 @@ CONFIGURABLE_TOOLSETS = [
     ("computer_use",     "🖱️  Computer Use (macOS)",     "background desktop control via cua-driver"),
 ]
 
-
 def gui_toolset_label(label: str) -> str:
     """Strip leading emoji/icons from toolset titles for GUI surfaces.
 
@@ -95,7 +92,6 @@ def gui_toolset_label(label: str) -> str:
     if len(parts) == 2 and parts[0] and not any(ch.isascii() and ch.isalnum() for ch in parts[0]):
         return parts[1].strip()
     return text
-
 
 # Toolsets that are OFF by default for new installs.
 # They're still in _HERMES_CORE_TOOLS (available at runtime if enabled),
@@ -112,7 +108,6 @@ def gui_toolset_label(label: str) -> str:
 # setup. The tool's check_fn means the schema still won't appear to the
 # model if the credential later goes missing or expires.
 _DEFAULT_OFF_TOOLSETS = {"moa", "homeassistant", "spotify", "discord", "discord_admin", "video", "video_gen"}
-
 
 def _xai_credentials_present() -> bool:
     """Cheap, side-effect-free check for usable xAI credentials.
@@ -151,7 +146,6 @@ _TOOLSET_PLATFORM_RESTRICTIONS: Dict[str, Set[str]] = {
     "discord_admin": {"discord"},
 }
 
-
 def _toolset_allowed_for_platform(ts_key: str, platform: str) -> bool:
     """Return True if ``ts_key`` is configurable on ``platform``.
 
@@ -159,7 +153,6 @@ def _toolset_allowed_for_platform(ts_key: str, platform: str) -> bool:
     """
     allowed = _TOOLSET_PLATFORM_RESTRICTIONS.get(ts_key)
     return allowed is None or platform in allowed
-
 
 def _get_effective_configurable_toolsets():
     """Return CONFIGURABLE_TOOLSETS + any plugin-provided toolsets.
@@ -176,14 +169,12 @@ def _get_effective_configurable_toolsets():
     seen = {ts_key for ts_key, _, _ in result}
     return result
 
-
 def _get_plugin_toolset_keys() -> set:
     """Return the set of toolset keys provided by plugins."""
     try:
         return set()
     except Exception:
         return set()
-
 
 def _checklist_toolset_keys(platform: str) -> Set[str]:
     """Return the toolset keys the ``hermes tools`` checklist actually offers
@@ -217,7 +208,6 @@ PLATFORMS = {
     k: {"label": info.label, "default_toolset": info.default_toolset}
     for k, info in _PLATFORMS_REGISTRY.items()
 }
-
 
 # ─── Tool Categories (provider-aware configuration) ──────────────────────────
 # Maps toolset keys to their provider options. When a toolset is newly enabled,
@@ -525,14 +515,11 @@ TOOLSET_ENV_REQUIREMENTS = {
     "moa":        [("OPENROUTER_API_KEY",   "https://openrouter.ai/keys")],
 }
 
-
 # ─── Post-Setup Hooks ─────────────────────────────────────────────────────────
-
 
 def _cua_driver_cmd() -> str:
     """Return the cua-driver executable name/path, honoring non-empty overrides."""
     return os.environ.get("HERMES_CUA_DRIVER_CMD", "").strip() or "cua-driver"
-
 
 def _pip_install(
     args: List[str],
@@ -601,8 +588,6 @@ def _pip_install(
         capture_output=capture_output, text=True, timeout=timeout,
     )
 
-
-
 def _check_cua_driver_asset_for_arch() -> bool:
     """Check whether the latest CUA release ships an asset for this architecture.
 
@@ -649,7 +634,6 @@ def _check_cua_driver_asset_for_arch() -> bool:
         # Network / API failure — proceed and let the installer handle it.
         pass
     return True
-
 
 def install_cua_driver(upgrade: bool = False) -> bool:
     """Install or refresh the cua-driver binary used by Computer Use.
@@ -743,7 +727,6 @@ def install_cua_driver(upgrade: bool = False) -> bool:
             pass
     return ok
 
-
 def _run_cua_driver_installer(label: str = "Installing", verbose: bool = True) -> bool:
     """Run the upstream cua-driver install.sh. Returns True on success.
 
@@ -782,7 +765,6 @@ def _run_cua_driver_installer(label: str = "Installing", verbose: bool = True) -
     except Exception as e:
         _print_warning(f"    cua-driver {label.lower()} failed: {e}")
         return False
-
 
 def _run_post_setup(post_setup_key: str):
     """Run post-setup hooks for tools that need extra installation steps."""
@@ -1045,7 +1027,6 @@ def _run_post_setup(post_setup_key: str):
         else:
             _print_info("    xAI will remain inactive until credentials are configured.")
 
-
 # ─── Platform / Toolset Helpers ───────────────────────────────────────────────
 
 def _get_enabled_platforms() -> List[str]:
@@ -1060,7 +1041,6 @@ def _get_enabled_platforms() -> List[str]:
     if get_env_value("QQ_APP_ID"):
         enabled.append("qqbot")
     return enabled
-
 
 def _platform_toolset_summary(config: dict, platforms: Optional[List[str]] = None) -> Dict[str, Set[str]]:
     """Return a summary of enabled toolsets per platform.
@@ -1077,7 +1057,6 @@ def _platform_toolset_summary(config: dict, platforms: Optional[List[str]] = Non
         summary[pkey] = _get_platform_tools(config, pkey)
     return summary
 
-
 def _parse_enabled_flag(value, default: bool = True) -> bool:
     """Parse bool-like config values used by tool/platform settings."""
     if value is None:
@@ -1093,7 +1072,6 @@ def _parse_enabled_flag(value, default: bool = True) -> bool:
         if lowered in {"false", "0", "no", "off"}:
             return False
     return default
-
 
 def _get_platform_tools(
     config: dict,
@@ -1343,7 +1321,6 @@ def _get_platform_tools(
 
     return enabled_toolsets
 
-
 def _save_platform_tools(config: dict, platform: str, enabled_toolset_keys: Set[str]):
     """Save the selected toolset keys for a platform to config.
 
@@ -1399,7 +1376,6 @@ def _save_platform_tools(config: dict, platform: str, enabled_toolset_keys: Set[
 
     save_config(config)
 
-
 def _toolset_has_keys(
     ts_key: str,
     config: dict = None,
@@ -1442,7 +1418,6 @@ def _toolset_has_keys(
         return True
     return all(get_env_value(var) for var, _ in requirements)
 
-
 # ─── Menu Helpers ─────────────────────────────────────────────────────────────
 
 def _prompt_choice(question: str, choices: list, default: int = 0) -> int:
@@ -1450,12 +1425,10 @@ def _prompt_choice(question: str, choices: list, default: int = 0) -> int:
     from hermes_cli.curses_ui import curses_radiolist
     return curses_radiolist(question, choices, selected=default, cancel_returns=default)
 
-
 # ─── Token Estimation ────────────────────────────────────────────────────────
 
 # Module-level cache so discovery + tokenization runs at most once per process.
 _tool_token_cache: Optional[Dict[str, int]] = None
-
 
 def _estimate_tool_tokens() -> Dict[str, int]:
     """Return estimated token counts per individual tool name.
@@ -1497,7 +1470,6 @@ def _estimate_tool_tokens() -> Dict[str, int]:
             counts[name] = len(enc.encode(text))
     _tool_token_cache = counts
     return _tool_token_cache
-
 
 def _prompt_toolset_checklist(
     platform_label: str,
@@ -1559,7 +1531,6 @@ def _prompt_toolset_checklist(
     )
     return {effective[i][0] for i in chosen}
 
-
 # ─── Provider-Aware Configuration ────────────────────────────────────────────
 
 def _configure_toolset(
@@ -1581,7 +1552,6 @@ def _configure_toolset(
         # Simple fallback for vision, moa, etc.
         _configure_simple_requirements(ts_key)
 
-
 def _plugin_image_gen_providers() -> list[dict]:
     """Build picker-row dicts from plugin-registered image gen providers.
 
@@ -1593,8 +1563,7 @@ def _plugin_image_gen_providers() -> list[dict]:
     this function to dedupe against (see issue #26241).
     """
     try:
-        from agent.image_gen_registry import list_providers
-        
+
         _ensure_plugins_discovered()
         providers = list_providers()
     except Exception:
@@ -1620,7 +1589,6 @@ def _plugin_image_gen_providers() -> list[dict]:
         rows.append(row)
     return rows
 
-
 def _plugin_video_gen_providers() -> list[dict]:
     """Build picker-row dicts from plugin-registered video gen providers.
 
@@ -1630,8 +1598,7 @@ def _plugin_video_gen_providers() -> list[dict]:
     entry for ``video_gen`` keeps an empty providers list.
     """
     try:
-        from agent.video_gen_registry import list_providers
-        
+
         _ensure_plugins_discovered()
         providers = list_providers()
     except Exception:
@@ -1656,7 +1623,6 @@ def _plugin_video_gen_providers() -> list[dict]:
             row["post_setup"] = schema["post_setup"]
         rows.append(row)
     return rows
-
 
 # Mirror of _plugin_image_gen_providers for web search backends. Surfaces
 # every plugin-registered web provider so it appears in the
@@ -1714,7 +1680,6 @@ def _plugin_web_search_providers() -> list[dict]:
         rows.append(row)
     return rows
 
-
 # Mirror of _plugin_web_search_providers for cloud browser backends. After
 # PR #25214, Browserbase / Browser Use / Firecrawl live as plugins under
 # plugins/browser/<vendor>/; this helper is the sole source of provider rows
@@ -1740,8 +1705,7 @@ def _plugin_tts_providers() -> list[dict]:
     through. Filtering here keeps the picker invariant.
     """
     try:
-        from agent.tts_registry import _BUILTIN_NAMES, list_providers
-        
+
         _ensure_plugins_discovered()
         providers = list_providers()
     except Exception:
@@ -1776,7 +1740,6 @@ def _plugin_tts_providers() -> list[dict]:
             row["post_setup"] = schema["post_setup"]
         rows.append(row)
     return rows
-
 
 def _visible_providers(
     cat: dict,
@@ -1861,7 +1824,6 @@ def _visible_providers(
 
     return visible
 
-
 def _hidden_nous_gateway_message(
     cat: dict,
     config: dict,
@@ -1880,7 +1842,6 @@ def _hidden_nous_gateway_message(
     """
     return ""
 
-
 _POST_SETUP_INSTALLED: dict = {
     # post_setup_key -> predicate(): True when the install side-effect
     # is already satisfied. Used by `_toolset_needs_configuration_prompt`
@@ -1898,7 +1859,6 @@ _POST_SETUP_INSTALLED: dict = {
     "cua_driver": lambda: bool(shutil.which(_cua_driver_cmd())),
 }
 
-
 def _post_setup_already_installed(post_setup_key: str) -> bool:
     """Return True when the post_setup install side-effect is satisfied."""
     predicate = _POST_SETUP_INSTALLED.get(post_setup_key)
@@ -1910,7 +1870,6 @@ def _post_setup_already_installed(post_setup_key: str) -> bool:
         return bool(predicate())
     except Exception:
         return True
-
 
 def _toolset_needs_configuration_prompt(
     ts_key: str,
@@ -1947,8 +1906,7 @@ def _toolset_needs_configuration_prompt(
         if fal_key_is_configured():
             return False
         try:
-            from agent.image_gen_registry import list_providers
-            
+    
             _ensure_plugins_discovered()
             for provider in list_providers():
                 try:
@@ -1963,8 +1921,7 @@ def _toolset_needs_configuration_prompt(
         # Satisfied when any plugin-registered video gen provider reports
         # available — no in-tree fallback (every backend is a plugin).
         try:
-            from agent.video_gen_registry import list_providers
-            
+    
             _ensure_plugins_discovered()
             for provider in list_providers():
                 try:
@@ -1977,7 +1934,6 @@ def _toolset_needs_configuration_prompt(
         return True
 
     return not _toolset_has_keys(ts_key, config, force_fresh=force_fresh)
-
 
 def _configure_tool_category(
     ts_key: str,
@@ -2092,7 +2048,6 @@ def _configure_tool_category(
 
         _configure_provider(providers[provider_idx], config, force_fresh=force_fresh)
 
-
 def _is_provider_active(
     provider: dict,
     config: dict,
@@ -2163,7 +2118,6 @@ def _is_provider_active(
         )
     return False
 
-
 def _detect_active_provider_index(
     providers: list,
     config: dict,
@@ -2180,7 +2134,6 @@ def _detect_active_provider_index(
             return i
     return 0
 
-
 # ─── Image Generation Model Pickers ───────────────────────────────────────────
 #
 # IMAGEGEN_BACKENDS is a per-backend catalog. Each entry exposes:
@@ -2193,12 +2146,10 @@ def _detect_active_provider_index(
 # TOOL_CATEGORIES tags itself with `imagegen_backend: "fal"` to select the
 # right catalog at picker time.
 
-
 def _fal_model_catalog():
     """Lazy-load the FAL model catalog from the tool module."""
     from tools.image_generation_tool import FAL_MODELS, DEFAULT_MODEL
     return FAL_MODELS, DEFAULT_MODEL
-
 
 IMAGEGEN_BACKENDS = {
     "fal": {
@@ -2208,7 +2159,6 @@ IMAGEGEN_BACKENDS = {
     },
 }
 
-
 def _format_imagegen_model_row(model_id: str, meta: dict, widths: dict) -> str:
     """Format a single picker row with column-aligned speed / strengths / price."""
     return (
@@ -2217,7 +2167,6 @@ def _format_imagegen_model_row(model_id: str, meta: dict, widths: dict) -> str:
         f"{meta.get('strengths', ''):<{widths['strengths']}}  "
         f"{meta.get('price', '')}"
     )
-
 
 def _configure_imagegen_model(backend_name: str, config: dict) -> None:
     """Prompt the user to pick a model for the given imagegen backend.
@@ -2280,7 +2229,6 @@ def _configure_imagegen_model(backend_name: str, config: dict) -> None:
     cur_cfg["model"] = chosen
     _print_success(f"  Model set to: {chosen}")
 
-
 def _plugin_image_gen_catalog(plugin_name: str):
     """Return ``(catalog_dict, default_model_id)`` for a plugin provider.
 
@@ -2290,8 +2238,7 @@ def _plugin_image_gen_catalog(plugin_name: str):
     ``({}, None)`` if the provider isn't registered or has no models.
     """
     try:
-        from agent.image_gen_registry import get_provider
-        
+
         _ensure_plugins_discovered()
         provider = get_provider(plugin_name)
     except Exception:
@@ -2305,7 +2252,6 @@ def _plugin_image_gen_catalog(plugin_name: str):
         return {}, None
     catalog = {m["id"]: m for m in models if isinstance(m, dict) and "id" in m}
     return catalog, default
-
 
 def _configure_imagegen_model_for_plugin(plugin_name: str, config: dict) -> None:
     """Prompt the user to pick a model for a plugin-registered backend.
@@ -2361,7 +2307,6 @@ def _configure_imagegen_model_for_plugin(plugin_name: str, config: dict) -> None
     cur_cfg["model"] = chosen
     _print_success(f"  Model set to: {chosen}")
 
-
 def _select_plugin_image_gen_provider(plugin_name: str, config: dict) -> None:
     """Persist a plugin-backed image generation provider selection."""
     img_cfg = config.setdefault("image_gen", {})
@@ -2373,9 +2318,7 @@ def _select_plugin_image_gen_provider(plugin_name: str, config: dict) -> None:
     _print_success(f"  image_gen.provider set to: {plugin_name}")
     _configure_imagegen_model_for_plugin(plugin_name, config)
 
-
 # ─── Video Generation Model Pickers ───────────────────────────────────────────
-
 
 def _plugin_video_gen_catalog(plugin_name: str):
     """Return ``(catalog_dict, default_model_id)`` for a video gen plugin.
@@ -2384,8 +2327,7 @@ def _plugin_video_gen_catalog(plugin_name: str):
     the plugin isn't registered or has no models.
     """
     try:
-        from agent.video_gen_registry import get_provider
-        
+
         _ensure_plugins_discovered()
         provider = get_provider(plugin_name)
     except Exception:
@@ -2399,7 +2341,6 @@ def _plugin_video_gen_catalog(plugin_name: str):
         return {}, None
     catalog = {m["id"]: m for m in models if isinstance(m, dict) and "id" in m}
     return catalog, default
-
 
 def _configure_videogen_model_for_plugin(plugin_name: str, config: dict) -> None:
     """Prompt for a video gen model from a plugin's catalog.
@@ -2460,7 +2401,6 @@ def _configure_videogen_model_for_plugin(plugin_name: str, config: dict) -> None
     cur_cfg["model"] = chosen
     _print_success(f"  Model set to: {chosen}")
 
-
 def _select_plugin_video_gen_provider(plugin_name: str, config: dict, *, use_gateway: bool = False) -> None:
     """Persist a plugin-backed video generation provider selection."""
     vid_cfg = config.setdefault("video_gen", {})
@@ -2471,7 +2411,6 @@ def _select_plugin_video_gen_provider(plugin_name: str, config: dict, *, use_gat
     vid_cfg["use_gateway"] = use_gateway
     _print_success(f"  video_gen.provider set to: {plugin_name}")
     _configure_videogen_model_for_plugin(plugin_name, config)
-
 
 def _write_provider_config(provider: dict, config: dict, *, managed_feature) -> None:
     """Persist the provider/backend config keys for a selected provider.
@@ -2513,7 +2452,6 @@ def _write_provider_config(provider: dict, config: dict, *, managed_feature) -> 
                 if isinstance(section, dict) and section.get("use_gateway"):
                     section["use_gateway"] = False
                 break
-
 
 def apply_provider_selection(ts_key: str, provider_name: str, config: dict) -> None:
     """Non-interactively persist a provider selection for a toolset.
@@ -2569,7 +2507,6 @@ def apply_provider_selection(ts_key: str, provider_name: str, config: dict) -> N
         img_cfg = config.setdefault("image_gen", {})
         if isinstance(img_cfg, dict) and img_cfg.get("provider") not in {None, "", "fal"}:
             img_cfg["provider"] = "fal"
-
 
 def _configure_provider(
     provider: dict,
@@ -2745,7 +2682,6 @@ def _configure_provider(
             if isinstance(img_cfg, dict) and img_cfg.get("provider") not in {None, "", "fal"}:
                 img_cfg["provider"] = "fal"
 
-
 def _configure_simple_requirements(ts_key: str):
     """Simple fallback for toolsets that just need env vars (no provider selection)."""
     if ts_key == "vision":
@@ -2808,7 +2744,6 @@ def _configure_simple_requirements(ts_key: str):
         else:
             _print_warning("    Skipped")
 
-
 def _reconfigure_tool(
     config: dict,
     *,
@@ -2854,7 +2789,6 @@ def _reconfigure_tool(
 
     save_config(config)
 
-
 def _toolset_enabled_for_reconfigure(ts_key: str, config: dict) -> bool:
     """Return True if a configurable toolset is enabled anywhere.
 
@@ -2875,7 +2809,6 @@ def _toolset_enabled_for_reconfigure(ts_key: str, config: dict) -> bool:
         if ts_key in enabled:
             return True
     return False
-
 
 def _configure_tool_category_for_reconfig(
     ts_key: str,
@@ -2938,7 +2871,6 @@ def _configure_tool_category_for_reconfig(
             config,
             force_fresh=force_fresh,
         )
-
 
 def _reconfigure_provider(
     provider: dict,
@@ -3083,7 +3015,6 @@ def _reconfigure_provider(
                 img_cfg["provider"] = "fal"
                 img_cfg["use_gateway"] = False
 
-
 def _reconfigure_simple_requirements(ts_key: str):
     """Reconfigure simple env var requirements."""
     requirements = TOOLSET_ENV_REQUIREMENTS.get(ts_key, [])
@@ -3106,7 +3037,6 @@ def _reconfigure_simple_requirements(ts_key: str):
             _print_success("    Updated")
         else:
             _print_info("    Kept current")
-
 
 # ─── Main Entry Point ─────────────────────────────────────────────────────────
 
@@ -3377,9 +3307,7 @@ def tools_command(args=None, first_install: bool = False, config: dict = None):
     print(color("  Changes take effect on next 'hermes' or gateway restart.", Colors.DIM))
     print()
 
-
 # ─── MCP Tools Interactive Configuration ─────────────────────────────────────
-
 
 def _configure_mcp_tools_interactive(config: dict):
     """Probe MCP servers for available tools and let user toggle them on/off.
@@ -3513,9 +3441,7 @@ def _configure_mcp_tools_interactive(config: dict):
     else:
         print(color("  No changes to MCP tools", Colors.DIM))
 
-
 # ─── Non-interactive disable/enable ──────────────────────────────────────────
-
 
 def _apply_toolset_change(config: dict, platform: str, toolset_names: List[str], action: str):
     """Add or remove built-in toolsets for a platform."""
@@ -3525,7 +3451,6 @@ def _apply_toolset_change(config: dict, platform: str, toolset_names: List[str],
     else:
         updated = enabled | set(toolset_names)
     _save_platform_tools(config, platform, updated)
-
 
 def _apply_mcp_change(config: dict, targets: List[str], action: str) -> Set[str]:
     """Add or remove specific MCP tools from a server's exclude list.
@@ -3550,7 +3475,6 @@ def _apply_mcp_change(config: dict, targets: List[str], action: str) -> Set[str]
         tools_cfg["exclude"] = exclude
 
     return failed_servers
-
 
 def _print_tools_list(enabled_toolsets: set, mcp_servers: dict, platform: str = "cli"):
     """Print a summary of enabled/disabled toolsets and MCP tool filters."""
@@ -3592,7 +3516,6 @@ def _print_tools_list(enabled_toolsets: set, mcp_servers: dict, platform: str = 
                 _print_info(f"{srv_name}  [excluded: {color(', '.join(exclude), Colors.YELLOW)}]")
             else:
                 _print_info(f"{srv_name}  {color('all tools enabled', Colors.DIM)}")
-
 
 def tools_disable_enable_command(args):
     """Enable, disable, or list tools for a platform.

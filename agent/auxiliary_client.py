@@ -804,7 +804,6 @@ class _CodexCompletionsAdapter:
             # Consuming raw events and assembling the final response
             # ourselves from ``response.output_item.done`` makes us
             # structurally immune to that drift.
-            from agent.codex_runtime import _consume_codex_event_stream
 
             stream_kwargs = dict(resp_kwargs)
             stream_kwargs["stream"] = True
@@ -3731,9 +3730,7 @@ def _main_model_supports_vision(provider: str, model: Optional[str]) -> bool:
     don't silently regress to text-only.
     """
     try:
-        from agent.image_routing import _lookup_supports_vision
-        from hermes_cli.config import load_config
-    except ImportError:
+
         return True
     try:
         supports = _lookup_supports_vision(provider, model, load_config())

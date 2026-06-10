@@ -75,7 +75,6 @@ _LOOPBACK_HOSTS = frozenset({
     "ip6-loopback",
 })
 
-
 def _is_loopback_host(host: str) -> bool:
     """True when `host` binds only to the local machine.
 
@@ -88,11 +87,9 @@ def _is_loopback_host(host: str) -> bool:
         return False
     return host.strip().lower() in _LOOPBACK_HOSTS
 
-
 def check_webhook_requirements() -> bool:
     """Check if webhook adapter dependencies are available."""
     return AIOHTTP_AVAILABLE
-
 
 class WebhookAdapter(BasePlatformAdapter):
     """Generic webhook receiver that triggers agent runs from HTTP POSTs."""
@@ -467,10 +464,6 @@ class WebhookAdapter(BasePlatformAdapter):
         skills = route_config.get("skills", [])
         if skills:
             try:
-                from agent.skill_commands import (
-                    build_skill_invocation_message,
-                    get_skill_commands,
-                )
 
                 skill_cmds = get_skill_commands()
                 for skill_name in skills:

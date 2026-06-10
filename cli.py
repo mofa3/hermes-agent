@@ -3698,11 +3698,7 @@ class HermesCLI:
         Called at CLI startup after the prompt_toolkit binding is
         registered so the cached label always matches the live binding.
         """
-        try:
-            from hermes_cli.voice import format_voice_record_key_for_status
-            self._voice_record_key_display_cache = format_voice_record_key_for_status(raw_key)
-        except Exception:
-            self._voice_record_key_display_cache = "Ctrl+B"
+        self._voice_record_key_display_cache = "Ctrl+B"
 
     def _get_voice_status_fragments(self, width: Optional[int] = None):
         """Return the voice status bar fragments for the interactive TUI."""
@@ -11651,11 +11647,6 @@ class HermesCLI:
         # See agent/image_routing.py for the decision table.
         if images:
             try:
-                from agent.image_routing import (
-                    build_native_content_parts,
-                    decide_image_input_mode,
-                )
-                from hermes_cli.config import load_config
 
                 _img_mode = decide_image_input_mode(
                     (self.provider or "").strip(),
@@ -13391,11 +13382,7 @@ class HermesCLI:
         _raw_key: object = "ctrl+b"
         try:
             from hermes_cli.config import load_config
-            from hermes_cli.voice import (
-                normalize_voice_record_key_for_prompt_toolkit,
-                voice_record_key_from_config,
-            )
-            _raw_key = voice_record_key_from_config(load_config())
+
             _voice_key = normalize_voice_record_key_for_prompt_toolkit(_raw_key)
             if (
                 isinstance(_raw_key, str)
@@ -15260,7 +15247,6 @@ def main(
         if _kanban_task_id:
             try:
                 from hermes_cli import kanban_db as _kb
-                from agent.image_routing import extract_image_refs as _extract_refs
 
                 _conn = _kb.connect()
                 try:
@@ -15301,10 +15287,7 @@ def main(
                     _img_mode = "text"
                     _build_parts = None
                     try:
-                        from agent.image_routing import (
-                            build_native_content_parts as _build_parts,  # noqa: F811
-                        )
-                        from agent.image_routing import decide_image_input_mode
+        
                         from hermes_cli.config import load_config
 
                         _img_mode = decide_image_input_mode(

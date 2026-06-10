@@ -1091,13 +1091,6 @@ def cmd_chat(args):
 
     # xAI retirement warning — one-shot, non-blocking, never fails startup
     try:
-        from hermes_cli.xai_retirement import (
-            MIGRATION_GUIDE_URL,
-            RETIREMENT_DATE,
-            find_retired_xai_refs,
-            format_issue,
-        )
-        from hermes_cli.config import load_config as _load_config_for_xai_check
 
         _retired_xai_refs = find_retired_xai_refs(_load_config_for_xai_check())
         if _retired_xai_refs:
@@ -4129,7 +4122,6 @@ def cmd_logout(args):
 
 def cmd_auth(args):
     """Manage pooled credentials."""
-    from hermes_cli.auth_commands import auth_command
 
     auth_command(args)
 
@@ -5963,11 +5955,6 @@ def cmd_profile(args):
 
     elif action == "install":
         import tempfile
-        from hermes_cli.profile_distribution import (
-            plan_install,
-            install_distribution,
-            DistributionError,
-        )
 
         try:
             # Preview: stage the distribution into a scratch dir, show the
@@ -6014,12 +6001,6 @@ def cmd_profile(args):
             sys.exit(1)
 
     elif action == "update":
-        from hermes_cli.profile_distribution import (
-            update_distribution,
-            read_manifest,
-            DistributionError,
-        )
-        from hermes_cli.profiles import get_profile_dir, normalize_profile_name
 
         name = args.profile_name
         try:
@@ -6061,7 +6042,6 @@ def cmd_profile(args):
             sys.exit(1)
 
     elif action == "info":
-        from hermes_cli.profile_distribution import describe_distribution, DistributionError
 
         try:
             data = describe_distribution(args.profile_name)
@@ -6103,7 +6083,6 @@ def cmd_profile(args):
 
 def _render_distribution_plan(plan) -> None:
     """Print a human-readable summary of a pending distribution install."""
-    from hermes_cli.profile_distribution import MANIFEST_FILENAME
     mf = plan.manifest
     print(f"\nDistribution: {mf.name} v{mf.version}")
     if mf.description:
