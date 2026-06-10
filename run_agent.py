@@ -3213,14 +3213,12 @@ class AIAgent:
             )
 
     def _run_codex_stream(self, api_kwargs: dict, client: Any = None, on_first_delta: callable = None):
-        """Forwarder — see ``agent.codex_runtime.run_codex_stream``."""
-        from agent.codex_runtime import run_codex_stream
-        return run_codex_stream(self, api_kwargs, client, on_first_delta)
+        """Codex runtime removed — raises NotImplementedError."""
+        raise NotImplementedError("agent.codex_runtime removed")
 
     def _run_codex_create_stream_fallback(self, api_kwargs: dict, client: Any = None):
-        """Forwarder — see ``agent.codex_runtime.run_codex_create_stream_fallback``."""
-        from agent.codex_runtime import run_codex_create_stream_fallback
-        return run_codex_create_stream_fallback(self, api_kwargs, client)
+        """Codex runtime removed — raises NotImplementedError."""
+        raise NotImplementedError("agent.codex_runtime removed")
 
     def _try_refresh_codex_client_credentials(self, *, force: bool = True) -> bool:
         return False
@@ -3665,7 +3663,7 @@ class AIAgent:
         """
         try:
             from hermes_cli.config import load_config
-            from agent.image_routing import _lookup_supports_vision
+            _lookup_supports_vision = lambda m: None  # agent.image_routing removed
             cfg = load_config()
             provider = (getattr(self, "provider", "") or "").strip()
             model = (getattr(self, "model", "") or "").strip()
@@ -4395,8 +4393,7 @@ class AIAgent:
         should_review_memory: bool = False,
     ) -> Dict[str, Any]:
         """Forwarder — see ``agent.codex_runtime.run_codex_app_server_turn``."""
-        from agent.codex_runtime import run_codex_app_server_turn
-        return run_codex_app_server_turn(self, user_message=user_message, original_user_message=original_user_message, messages=messages, effective_task_id=effective_task_id, should_review_memory=should_review_memory)
+        raise NotImplementedError("agent.codex_runtime removed")
 
 def main(
     query: str = None,
