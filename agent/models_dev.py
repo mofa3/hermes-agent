@@ -8,6 +8,9 @@ All exported functions return safe defaults so callers degrade gracefully.
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
+# Provider/model ID map — stub for server deployments
+PROVIDER_TO_MODELS_DEV: Dict[str, str] = {}
+
 
 @dataclass
 class ModelInfo:

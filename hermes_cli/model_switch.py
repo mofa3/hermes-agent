@@ -1459,11 +1459,19 @@ def list_authenticated_providers(
             except Exception as exc:
                 logger.debug("Auth store check failed for %s: %s", pid, exc)
         # Check env vars for credentials (server deployment — no credential pool)
-        if not has_creds and pconfig and pconfig.auth_type == "api_key":
-            for env_var in pconfig.api_key_env_vars:
-                if os.environ.get(env_var, "").strip():
-                    has_creds = True
+        if not has_creds and overlay and overlay.auth_type == "api_key":
+            # Get pcfg from auth registry for env var check
+            pcfg = None
+            for _key in (pid, hermes_slug):
+                _pcfg = _auth_registry.get(_key)
+                if _pcfg and _pcfg.api_key_env_vars:
+                    pcfg = _pcfg
                     break
+            if pcfg:
+                for env_var in pcfg.api_key_env_vars:
+                    if os.environ.get(env_var, "").strip():
+                        has_creds = True
+                        break
         # Fallback: check external credential files directly.
         # The credential pool gates anthropic behind
         # is_provider_explicitly_configured() to prevent auxiliary tasks
