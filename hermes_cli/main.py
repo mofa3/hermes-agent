@@ -64,7 +64,6 @@ except ModuleNotFoundError:
 import os
 import sys
 
-
 def _set_process_title() -> None:
     """Set the process title to 'hermes' so tools like 'ps', 'top', and
     'htop' show the app name instead of 'python3.xx'.
@@ -104,7 +103,6 @@ def _set_process_title() -> None:
     except Exception:
         pass
 
-
 def _is_termux_startup_environment_fast() -> bool:
     """Tiny Termux check for pre-import startup shortcuts."""
     prefix = os.environ.get("PREFIX", "")
@@ -114,10 +112,8 @@ def _is_termux_startup_environment_fast() -> bool:
         or prefix.startswith("/data/data/com.termux/")
     )
 
-
 def _is_termux_fast_version_argv(argv: list[str]) -> bool:
     return argv in (["--version"], ["-V"], ["version"])
-
 
 def _read_openai_version_fast() -> str | None:
     """Read OpenAI SDK version without importing ``importlib.metadata``."""
@@ -138,7 +134,6 @@ def _read_openai_version_fast() -> str | None:
             continue
     return None
 
-
 def _print_fast_version_info() -> None:
     from hermes_cli import __release_date__, __version__
 
@@ -149,7 +144,6 @@ def _print_fast_version_info() -> None:
 
     openai_version = _read_openai_version_fast()
     print(f"OpenAI SDK: {openai_version}" if openai_version else "OpenAI SDK: Not installed")
-
 
 def _try_termux_ultrafast_version() -> bool:
     """Handle ``hermes --version`` before config/logging imports on Termux."""
@@ -163,7 +157,6 @@ def _try_termux_ultrafast_version() -> bool:
     _print_fast_version_info()
     return True
 
-
 if _try_termux_ultrafast_version():
     raise SystemExit(0)
 
@@ -175,7 +168,6 @@ import stat
 import subprocess
 from pathlib import Path
 from typing import Optional
-
 
 def _add_accept_hooks_flag(parser) -> None:
     """Attach the ``--accept-hooks`` flag.  Shared across every agent
@@ -189,7 +181,6 @@ def _add_accept_hooks_flag(parser) -> None:
             "(equivalent to HERMES_ACCEPT_HOOKS=1 / hooks_auto_accept: true)."
         ),
     )
-
 
 def _require_tty(command_name: str) -> None:
     """Exit with a clear error if stdin is not a terminal.
@@ -207,11 +198,9 @@ def _require_tty(command_name: str) -> None:
         )
         sys.exit(1)
 
-
 # Add project root to path
 PROJECT_ROOT = Path(__file__).parent.parent.resolve()
 sys.path.insert(0, str(PROJECT_ROOT))
-
 
 # ---------------------------------------------------------------------------
 # Profile override — MUST happen before any hermes module import.
@@ -307,7 +296,6 @@ def _apply_profile_override() -> None:
                     sys.argv = sys.argv[:start] + sys.argv[start + 1 :]
                     break
 
-
 _apply_profile_override()
 
 # Load .env from ~/.hermes/.env first, then project root as dev fallback.
@@ -385,7 +373,6 @@ from datetime import datetime
 from hermes_cli import __version__, __release_date__
 logger = logging.getLogger(__name__)
 
-
 def _is_termux_startup_environment(env: dict[str, str] | None = None) -> bool:
     """Import-safe Termux check for cold-start-sensitive CLI paths."""
     check = env or os.environ
@@ -395,7 +382,6 @@ def _is_termux_startup_environment(env: dict[str, str] | None = None) -> bool:
         or "com.termux/files/usr" in prefix
         or prefix.startswith("/data/data/com.termux/")
     )
-
 
 def _read_packed_ref(common_dir: Path, ref: str) -> str | None:
     """Look up a ref in .git/packed-refs without spawning git.
@@ -414,7 +400,6 @@ def _read_packed_ref(common_dir: Path, ref: str) -> str | None:
         if len(parts) == 2 and parts[1].strip() == ref:
             return parts[0].strip()
     return None
-
 
 def _read_git_revision_fingerprint(repo_root: Path) -> str | None:
     """Return a cheap checkout fingerprint without spawning git."""
@@ -460,7 +445,6 @@ def _read_git_revision_fingerprint(repo_root: Path) -> str | None:
     except OSError:
         return None
 
-
 def _relative_time(ts) -> str:
     """Format a timestamp as relative time (e.g., '2h ago', 'yesterday')."""
     if not ts:
@@ -477,7 +461,6 @@ def _relative_time(ts) -> str:
     if delta < 604800:
         return f"{int(delta / 86400)}d ago"
     return datetime.fromtimestamp(ts).strftime("%Y-%m-%d")
-
 
 def _has_any_provider_configured() -> bool:
     """Check if at least one inference provider is usable."""
@@ -591,7 +574,6 @@ def _has_any_provider_configured() -> bool:
             pass
 
     return False
-
 
 def _session_browse_picker(sessions: list) -> Optional[str]:
     """Interactive curses-based session browser with live search filtering.
@@ -833,7 +815,6 @@ def _session_browse_picker(sessions: list) -> Optional[str]:
             print()
             return None
 
-
 def _resolve_last_session(source: str = "cli") -> Optional[str]:
     """Look up the most recently-used session ID for a source."""
     db = None
@@ -853,7 +834,6 @@ def _resolve_last_session(source: str = "cli") -> Optional[str]:
                 pass
     return None
 
-
 def _probe_container(cmd: list, backend: str, via_sudo: bool = False):
     """Run a container inspect probe, returning the CompletedProcess.
 
@@ -870,7 +850,6 @@ def _probe_container(cmd: list, backend: str, via_sudo: bool = False):
             file=sys.stderr,
         )
         sys.exit(1)
-
 
 def _exec_in_container(container_info: dict, cli_args: list):
     """Replace the current process with a command inside the managed container.
@@ -964,7 +943,6 @@ def _exec_in_container(container_info: dict, cli_args: list):
 
     os.execvp(exec_cmd[0], exec_cmd)
 
-
 def _resolve_session_by_name_or_id(name_or_id: str) -> Optional[str]:
     """Resolve a session name (title) or ID to a session ID.
 
@@ -1004,7 +982,6 @@ def _resolve_session_by_name_or_id(name_or_id: str) -> Optional[str]:
         pass
     return None
 
-
 def _workspace_root(dir: Path) -> Path:
     """Return the npm workspace root for *dir*.
 
@@ -1029,7 +1006,6 @@ def _workspace_root(dir: Path) -> Path:
     ):
         return dir.parent
     return dir
-
 
 def _termux_workspace_install_context(
     dir: Path, *, include_child_workspaces: bool = False
@@ -1056,9 +1032,6 @@ def _termux_workspace_install_context(
     workspace_args.append("--include-workspace-root=false")
     return ws_root, tuple(workspace_args)
 
-
-
-
 def _pin_kanban_board_env() -> None:
     """Pin the active kanban board into ``HERMES_KANBAN_BOARD`` for the chat session.
 
@@ -1079,11 +1052,9 @@ def _pin_kanban_board_env() -> None:
     except Exception:
         pass
 
-
 def _resolve_use_tui(args) -> bool:
     """TUI removed — always returns False."""
     return False
-
 
 def cmd_chat(args):
     """Run interactive chat CLI."""
@@ -1203,16 +1174,12 @@ def cmd_chat(args):
         print(f"Error: {e}")
         sys.exit(1)
 
-
 def cmd_gateway(args):
     """Gateway management commands."""
 
     from hermes_cli.gateway import gateway_command
 
     gateway_command(args)
-
-
-
 
 def cmd_postinstall(args):
     """One-shot bootstrap for pip users: install non-Python deps."""
@@ -1228,7 +1195,6 @@ def cmd_postinstall(args):
     print("Post-install complete.")
     print("Set provider credentials in ~/.hermes/.env or config.yaml.")
 
-
 def cmd_model(args):
     """Select default model — starts with provider selection, then model picker."""
     _require_tty("model")
@@ -1240,7 +1206,6 @@ def cmd_model(args):
         except Exception:
             pass
     select_provider_and_model(args=args)
-
 
 def _is_profile_api_key_provider(provider_id: str) -> bool:
     """Return True when provider_id maps to a profile with auth_type='api_key'.
@@ -1255,7 +1220,6 @@ def _is_profile_api_key_provider(provider_id: str) -> bool:
         return _p is not None and _p.auth_type == "api_key"
     except Exception:
         return False
-
 
 def select_provider_and_model(args=None):
     """Core provider selection + model picking logic.
@@ -1586,7 +1550,6 @@ def select_provider_and_model(args=None):
     # Step 2: Provider-specific setup + model selection
     if selected_provider == "openrouter":
         _model_flow_openrouter(config, current_model)
-    elif selected_provider == "nous":
     elif selected_provider == "openai-codex":
         _model_flow_openai_codex(config, current_model)
     elif selected_provider == "custom":
@@ -1650,7 +1613,6 @@ def select_provider_and_model(args=None):
     } and not selected_provider.startswith("custom:"):
         _clear_stale_openai_base_url()
 
-
 def _clear_stale_openai_base_url():
     """Remove OPENAI_BASE_URL from ~/.hermes/.env if the active provider is not 'custom'.
 
@@ -1680,7 +1642,6 @@ def _clear_stale_openai_base_url():
             else f"Cleared stale OPENAI_BASE_URL from .env (was: {stale_url})"
         )
 
-
 # ─────────────────────────────────────────────────────────────────────────────
 # Auxiliary model configuration
 #
@@ -1707,7 +1668,6 @@ _AUX_TASKS: list[tuple[str, str, str]] = [
     ("profile_describer", "Profile describer", "auto profile descriptions"),
 ]
 
-
 def _all_aux_tasks() -> list[tuple[str, str, str]]:
     """Return built-in + plugin-registered auxiliary tasks for picker/menu use.
 
@@ -1719,7 +1679,6 @@ def _all_aux_tasks() -> list[tuple[str, str, str]]:
     """
     tasks = list(_AUX_TASKS)
     return tasks
-
 
 def _format_aux_current(task_cfg: dict) -> str:
     """Render the current aux config for display in the task menu."""
@@ -1736,7 +1695,6 @@ def _format_aux_current(task_cfg: dict) -> str:
     if model:
         return f"{provider} · {model}"
     return provider
-
 
 def _save_aux_choice(
     task: str,
@@ -1768,7 +1726,6 @@ def _save_aux_choice(
     entry["base_url"] = base_url or ""
     entry["api_key"] = api_key or ""
     save_config(cfg)
-
 
 def _reset_aux_to_auto() -> int:
     """Reset every known aux task back to auto/empty. Returns number reset.
@@ -1802,7 +1759,6 @@ def _reset_aux_to_auto() -> int:
             count += 1
     save_config(cfg)
     return count
-
 
 def _aux_config_menu() -> None:
     """Top-level auxiliary-model picker — choose a task to configure.
@@ -1862,7 +1818,6 @@ def _aux_config_menu() -> None:
             continue
         # Otherwise configure the specific task
         _aux_select_for_task(key)
-
 
 def _aux_select_for_task(task: str) -> None:
     """Pick a provider + model for a single auxiliary task and persist it.
@@ -1942,7 +1897,6 @@ def _aux_select_for_task(task: str) -> None:
     # Regular provider — pick a model from its curated list
     _aux_flow_provider_model(task, slug, models, current_model)
 
-
 def _aux_flow_provider_model(
     task: str,
     provider_slug: str,
@@ -1993,7 +1947,6 @@ def _aux_flow_provider_model(
         print(f"{display_name}: {provider_slug} · {selected}")
     else:
         print(f"{display_name}: {provider_slug} (provider default model)")
-
 
 def _aux_flow_custom_endpoint(task: str, task_cfg: dict) -> None:
     """Prompt for a direct OpenAI-compatible base_url + optional api_key/model."""
@@ -2048,7 +2001,6 @@ def _aux_flow_custom_endpoint(task: str, task_cfg: dict) -> None:
     short_url = url.replace("https://", "").replace("http://", "").rstrip("/")
     print(f"{display_name}: custom ({short_url})" + (f" · {model}" if model else ""))
 
-
 def _prompt_provider_choice(choices, *, default=0):
     """Show provider selection menu with curses arrow-key navigation.
 
@@ -2076,7 +2028,6 @@ def _prompt_provider_choice(choices, *, default=0):
         except (KeyboardInterrupt, EOFError):
             print()
             return None
-
 
 def _model_flow_openrouter(config, current_model=""):
     """OpenRouter provider: ensure API key, then pick model."""
@@ -2137,226 +2088,6 @@ def _model_flow_openrouter(config, current_model=""):
         print(f"Default model set to: {selected} (via OpenRouter)")
     else:
         print("No change.")
-
-
-def _model_flow_nous(config, current_model="", args=None):
-    """Nous Portal provider: ensure logged in, then pick model."""
-    from hermes_cli.auth import (
-        get_provider_auth_state,
-        _prompt_model_selection,
-        _save_model_choice,
-        _update_config_for_provider,
-        resolve_nous_runtime_credentials,
-        AuthError,
-        format_auth_error,
-        _login_nous,
-        PROVIDER_REGISTRY,
-    )
-    from hermes_cli.config import (
-        get_env_value,
-        load_config,
-        save_config,
-        save_env_value,
-    )
-    from hermes_cli.nous_subscription import prompt_enable_tool_gateway
-
-    state = get_provider_auth_state("nous")
-    if not state or not state.get("access_token"):
-        print("Not logged into Nous Portal. Starting login...")
-        print()
-        try:
-            mock_args = argparse.Namespace(
-                portal_url=getattr(args, "portal_url", None),
-                inference_url=getattr(args, "inference_url", None),
-                client_id=getattr(args, "client_id", None),
-                scope=getattr(args, "scope", None),
-                no_browser=bool(getattr(args, "no_browser", False)),
-                timeout=getattr(args, "timeout", None) or 15.0,
-                ca_bundle=getattr(args, "ca_bundle", None),
-                insecure=bool(getattr(args, "insecure", False)),
-            )
-            _login_nous(mock_args, PROVIDER_REGISTRY["nous"])
-            # Offer Tool Gateway enablement for paid subscribers
-            try:
-                _refreshed = load_config() or {}
-                prompt_enable_tool_gateway(_refreshed)
-            except Exception:
-                pass
-        except SystemExit:
-            print("Login cancelled or failed.")
-            return
-        except Exception as exc:
-            print(f"Login failed: {exc}")
-            return
-        # login_nous already handles model selection + config update
-        return
-
-    # Already logged in — use curated model list (same as OpenRouter defaults).
-    # The live /models endpoint returns hundreds of models; the curated list
-    # shows only agentic models users recognize from OpenRouter.
-    from hermes_cli.models import (
-        get_curated_nous_model_ids,
-        get_pricing_for_provider,
-        check_nous_free_tier,
-        partition_nous_models_by_tier,
-        union_with_portal_free_recommendations,
-        union_with_portal_paid_recommendations,
-    )
-
-    model_ids = get_curated_nous_model_ids()
-    if not model_ids:
-        print("No curated models available for Nous Portal.")
-        return
-
-    # Verify credentials are still valid (catches expired sessions early)
-    try:
-        creds = resolve_nous_runtime_credentials()
-    except Exception as exc:
-        relogin = isinstance(exc, AuthError) and exc.relogin_required
-        msg = format_auth_error(exc) if isinstance(exc, AuthError) else str(exc)
-        if relogin:
-            print(f"Session expired: {msg}")
-            print("Re-authenticating with Nous Portal...\n")
-            try:
-                mock_args = argparse.Namespace(
-                    portal_url=None,
-                    inference_url=None,
-                    client_id=None,
-                    scope=None,
-                    no_browser=False,
-                    timeout=15.0,
-                    ca_bundle=None,
-                    insecure=False,
-                )
-                _login_nous(mock_args, PROVIDER_REGISTRY["nous"])
-            except Exception as login_exc:
-                print(f"Re-login failed: {login_exc}")
-            return
-        print(f"Could not verify credentials: {msg}")
-        return
-
-    # Fetch live pricing (non-blocking — returns empty dict on failure)
-    pricing = get_pricing_for_provider("nous")
-
-    # Force fresh account data for model selection so recent credit purchases
-    # are reflected immediately.
-    free_tier = check_nous_free_tier(force_fresh=True)
-    if not free_tier:
-        try:
-            refreshed_creds = resolve_nous_runtime_credentials(
-                force_refresh=True,
-            )
-            if refreshed_creds:
-                creds = refreshed_creds
-        except Exception:
-            # Runtime inference has its own paid-entitlement recovery path; do
-            # not block model selection if this opportunistic refresh fails.
-            pass
-
-    # Resolve portal URL early — needed both for upgrade links and for the
-    # freeRecommendedModels endpoint below.
-    _nous_portal_url = ""
-    try:
-        _nous_state = get_provider_auth_state("nous")
-        if _nous_state:
-            _nous_portal_url = _nous_state.get("portal_base_url", "")
-    except Exception:
-        pass
-
-    # For free users: partition models into selectable/unavailable based on
-    # whether they are free per the Portal-reported pricing.  First augment
-    # with the Portal's freeRecommendedModels list so newly-launched free
-    # models show up even if this CLI build's hardcoded curated list and
-    # docs-hosted manifest haven't caught up yet.
-    #
-    # For paid users: mirror the same idea with paidRecommendedModels so
-    # newly-launched paid models surface in the picker too — independent
-    # of CLI release cadence.
-    unavailable_models: list[str] = []
-    unavailable_message = ""
-    if free_tier:
-        try:
-            from hermes_cli.nous_account import (
-                format_nous_portal_entitlement_message,
-                get_nous_portal_account_info,
-            )
-
-            _account_info = get_nous_portal_account_info(force_fresh=True)
-            unavailable_message = (
-                format_nous_portal_entitlement_message(
-                    _account_info,
-                    capability="paid Nous models",
-                )
-                or ""
-            )
-        except Exception:
-            unavailable_message = ""
-        model_ids, pricing = union_with_portal_free_recommendations(
-            model_ids, pricing, _nous_portal_url,
-        )
-        model_ids, unavailable_models = partition_nous_models_by_tier(
-            model_ids, pricing, free_tier=True
-        )
-    else:
-        model_ids, pricing = union_with_portal_paid_recommendations(
-            model_ids, pricing, _nous_portal_url,
-        )
-
-    if not model_ids and not unavailable_models:
-        print("No models available for Nous Portal after filtering.")
-        return
-
-    if free_tier and not model_ids:
-        print("No free models currently available.")
-        if unavailable_models:
-            from hermes_cli.auth import DEFAULT_NOUS_PORTAL_URL
-
-            _url = (_nous_portal_url or DEFAULT_NOUS_PORTAL_URL).rstrip("/")
-            print(unavailable_message or f"Upgrade at {_url} to access paid models.")
-        return
-
-    print(
-        f'Showing {len(model_ids)} curated models — use "Enter custom model name" for others.'
-    )
-
-    selected = _prompt_model_selection(
-        model_ids,
-        current_model=current_model,
-        pricing=pricing,
-        unavailable_models=unavailable_models,
-        portal_url=_nous_portal_url,
-        unavailable_message=unavailable_message,
-    )
-    if selected:
-        _save_model_choice(selected)
-        # Reactivate Nous as the provider and update config
-        inference_url = creds.get("base_url", "")
-        _update_config_for_provider("nous", inference_url)
-        current_model_cfg = config.get("model")
-        if isinstance(current_model_cfg, dict):
-            model_cfg = dict(current_model_cfg)
-        elif isinstance(current_model_cfg, str) and current_model_cfg.strip():
-            model_cfg = {"default": current_model_cfg.strip()}
-        else:
-            model_cfg = {}
-        model_cfg["provider"] = "nous"
-        model_cfg["default"] = selected
-        if inference_url and inference_url.strip():
-            model_cfg["base_url"] = inference_url.rstrip("/")
-        else:
-            model_cfg.pop("base_url", None)
-        config["model"] = model_cfg
-        # Clear any custom endpoint that might conflict
-        if get_env_value("OPENAI_BASE_URL"):
-            save_env_value("OPENAI_BASE_URL", "")
-            save_env_value("OPENAI_API_KEY", "")
-        save_config(config)
-        print(f"Default model set to: {selected} (via Nous Portal)")
-        # Offer Tool Gateway enablement for paid subscribers
-        prompt_enable_tool_gateway(config)
-    else:
-        print("No change.")
-
 
 def _model_flow_openai_codex(config, current_model=""):
     """OpenAI Codex provider: ensure logged in, then pick model."""
@@ -2447,197 +2178,10 @@ def _model_flow_openai_codex(config, current_model=""):
     else:
         print("No change.")
 
-
-def _model_flow_xai_oauth(_config, current_model="", *, args=None):
-    """xAI Grok OAuth (SuperGrok / Premium+) provider: ensure logged in, then pick model."""
-    from hermes_cli.auth import (
-        get_xai_oauth_auth_status,
-        _prompt_model_selection,
-        _save_model_choice,
-        _update_config_for_provider,
-        resolve_xai_oauth_runtime_credentials,
-        _login_xai_oauth,
-        DEFAULT_XAI_OAUTH_BASE_URL,
-        PROVIDER_REGISTRY,
-    )
-    from hermes_cli.models import _PROVIDER_MODELS
-
-    status = get_xai_oauth_auth_status()
-    if status.get("logged_in"):
-        print("  xAI Grok OAuth (SuperGrok / Premium+) credentials: ✓")
-        print()
-        print("    1. Use existing credentials")
-        print("    2. Reauthenticate (new OAuth login)")
-        print("    3. Cancel")
-        print()
-        try:
-            choice = input("  Choice [1/2/3]: ").strip()
-        except (KeyboardInterrupt, EOFError):
-            choice = "1"
-
-        if choice == "2":
-            print("Starting a fresh xAI OAuth login...")
-            print()
-            try:
-                # Forward CLI flags from ``hermes model --manual-paste``
-                # / ``--no-browser`` / ``--timeout`` into the loopback
-                # login. Without this, browser-only remotes (#26923)
-                # can't reach the manual-paste path via ``hermes model``.
-                mock_args = argparse.Namespace(
-                    manual_paste=bool(getattr(args, "manual_paste", False)),
-                    no_browser=bool(getattr(args, "no_browser", False)),
-                    timeout=getattr(args, "timeout", None),
-                )
-                _login_xai_oauth(
-                    mock_args,
-                    PROVIDER_REGISTRY["xai-oauth"],
-                    force_new_login=True,
-                )
-            except SystemExit:
-                print("Login cancelled or failed.")
-                return
-            except Exception as exc:
-                print(f"Login failed: {exc}")
-                return
-        elif choice == "3":
-            return
-    else:
-        print("Not logged into xAI Grok OAuth (SuperGrok / Premium+). Starting login...")
-        print()
-        try:
-            mock_args = argparse.Namespace(
-                manual_paste=bool(getattr(args, "manual_paste", False)),
-                no_browser=bool(getattr(args, "no_browser", False)),
-                timeout=getattr(args, "timeout", None),
-            )
-            _login_xai_oauth(mock_args, PROVIDER_REGISTRY["xai-oauth"])
-        except SystemExit:
-            print("Login cancelled or failed.")
-            return
-        except Exception as exc:
-            print(f"Login failed: {exc}")
-            return
-
-    # Resolve a usable base URL.  ``resolve_xai_oauth_runtime_credentials``
-    # only reads from the auth.json singleton — but credentials may legitimately
-    # live only in the pool (e.g. after ``hermes auth add xai-oauth``).  Fall
-    # back to the default base URL in that case so the model picker still
-    # completes successfully instead of bailing out with
-    # ``Could not resolve xAI OAuth credentials``.
-    base_url = DEFAULT_XAI_OAUTH_BASE_URL
-    try:
-        creds = resolve_xai_oauth_runtime_credentials()
-        base_url = (creds.get("base_url") or "").strip().rstrip("/") or base_url
-    except Exception:
-        pass
-
-    models = list(_PROVIDER_MODELS.get("xai-oauth") or _PROVIDER_MODELS.get("xai") or [])
-    selected = _prompt_model_selection(models, current_model=current_model or (models[0] if models else "grok-4.3"))
-    if selected:
-        _save_model_choice(selected)
-        _update_config_for_provider("xai-oauth", base_url)
-        print(f"Default model set to: {selected} (via xAI Grok OAuth — SuperGrok / Premium+)")
-    else:
-        print("No change.")
-
-
 _DEFAULT_QWEN_PORTAL_MODELS = [
     "qwen3-coder-plus",
     "qwen3-coder",
 ]
-
-
-def _model_flow_qwen_oauth(_config, current_model=""):
-    """Qwen OAuth provider: reuse local Qwen CLI login, then pick model."""
-    from hermes_cli.auth import (
-        get_qwen_auth_status,
-        resolve_qwen_runtime_credentials,
-        _prompt_model_selection,
-        _save_model_choice,
-        _update_config_for_provider,
-        DEFAULT_QWEN_BASE_URL,
-    )
-    from hermes_cli.models import fetch_api_models
-
-    status = get_qwen_auth_status()
-    if not status.get("logged_in"):
-        print("Not logged into Qwen CLI OAuth.")
-        print("Run: qwen auth qwen-oauth")
-        auth_file = status.get("auth_file")
-        if auth_file:
-            print(f"Expected credentials file: {auth_file}")
-        if status.get("error"):
-            print(f"Error: {status.get('error')}")
-        return
-
-    # Try live model discovery, fall back to curated list.
-    models = None
-    try:
-        creds = resolve_qwen_runtime_credentials(refresh_if_expiring=True)
-        models = fetch_api_models(creds["api_key"], creds["base_url"])
-    except Exception:
-        pass
-    if not models:
-        models = list(_DEFAULT_QWEN_PORTAL_MODELS)
-
-    default = current_model or (models[0] if models else "qwen3-coder-plus")
-    selected = _prompt_model_selection(models, current_model=default)
-    if selected:
-        _save_model_choice(selected)
-        _update_config_for_provider("qwen-oauth", DEFAULT_QWEN_BASE_URL)
-        print(f"Default model set to: {selected} (via Qwen OAuth)")
-    else:
-        print("No change.")
-
-
-def _model_flow_minimax_oauth(config, current_model="", args=None):
-    """MiniMax OAuth provider: ensure logged in, then pick model."""
-    from hermes_cli.auth import (
-        get_provider_auth_state,
-        _prompt_model_selection,
-        _save_model_choice,
-        _update_config_for_provider,
-        resolve_minimax_oauth_runtime_credentials,
-        AuthError,
-        format_auth_error,
-        _login_minimax_oauth,
-        PROVIDER_REGISTRY,
-    )
-
-    state = get_provider_auth_state("minimax-oauth")
-    if not state or not state.get("access_token"):
-        print("Not logged into MiniMax. Starting OAuth login...")
-        print()
-        try:
-            mock_args = argparse.Namespace(
-                region=getattr(args, "region", None) or "global",
-                no_browser=bool(getattr(args, "no_browser", False)),
-                timeout=getattr(args, "timeout", None) or 15.0,
-            )
-            _login_minimax_oauth(mock_args, PROVIDER_REGISTRY["minimax-oauth"])
-        except SystemExit:
-            print("Login cancelled or failed.")
-            return
-        except Exception as exc:
-            print(f"Login failed: {exc}")
-            return
-
-    try:
-        creds = resolve_minimax_oauth_runtime_credentials()
-    except AuthError as exc:
-        print(format_auth_error(exc))
-        return
-
-    from hermes_cli.models import _PROVIDER_MODELS
-
-    model_ids = _PROVIDER_MODELS.get("minimax-oauth", [])
-    selected = _prompt_model_selection(model_ids, current_model)
-    if not selected:
-        return
-    _save_model_choice(selected)
-    _update_config_for_provider("minimax-oauth", creds["base_url"])
-    print(f"\u2713 Using MiniMax model: {selected}")
-
 
 def _model_flow_custom(config):
     """Custom endpoint: collect URL, API key, and model name.
@@ -2857,7 +2401,6 @@ def _model_flow_custom(config):
         api_mode=api_mode,
     )
 
-
 def _prompt_custom_api_mode_selection(base_url: str, current_api_mode: str = "") -> Optional[str]:
     """Prompt for a custom provider API mode.
 
@@ -2927,7 +2470,6 @@ def _prompt_custom_api_mode_selection(base_url: str, current_api_mode: str = "")
     print(f"Invalid API mode choice: {raw}. Falling back to auto-detect.")
     return None
 
-
 def _auto_provider_name(base_url: str) -> str:
     """Generate a display name from a custom endpoint URL.
 
@@ -2948,7 +2490,6 @@ def _auto_provider_name(base_url: str) -> str:
         name = name.capitalize()
     return name
 
-
 def _custom_provider_api_key_config_value(provider_info, resolved_api_key=""):
     """Return the value that should be persisted for a custom provider key."""
     api_key_ref = str(provider_info.get("api_key_ref", "") or "").strip()
@@ -2961,14 +2502,12 @@ def _custom_provider_api_key_config_value(provider_info, resolved_api_key=""):
 
     return str(resolved_api_key or "").strip()
 
-
 def _custom_provider_base_url_config_value(provider_info, resolved_base_url=""):
     """Return the value that should be persisted for a custom provider URL."""
     base_url_ref = str(provider_info.get("base_url_ref", "") or "").strip()
     if base_url_ref:
         return base_url_ref
     return str(resolved_base_url or "").strip()
-
 
 def _save_custom_provider(
     base_url, api_key="", model="", context_length=None, name=None, api_mode=None
@@ -3032,7 +2571,6 @@ def _save_custom_provider(
     cfg["custom_providers"] = providers
     save_config(cfg)
     print(f'  💾 Saved to custom providers as "{name}" (edit in config.yaml)')
-
 
 def _model_flow_azure_foundry(config, current_model=""):
     """Azure Foundry provider: configure endpoint, auth mode, API mode, and model.
@@ -3336,7 +2874,6 @@ def _model_flow_azure_foundry(config, current_model=""):
         print("    Context length: not auto-detected (will fall back at runtime)")
     print()
 
-
 def _remove_custom_provider(config):
     """Let the user remove a saved custom provider from config.yaml."""
     from hermes_cli.config import load_config, save_config
@@ -3393,7 +2930,6 @@ def _remove_custom_provider(config):
         removed.get("name", "unnamed") if isinstance(removed, dict) else str(removed)
     )
     print(f'✅ Removed "{removed_name}" from custom providers.')
-
 
 def _model_flow_named_custom(config, provider_info):
     """Handle a named custom provider from config.yaml custom_providers list.
@@ -3586,7 +3122,6 @@ def _model_flow_named_custom(config, provider_info):
     print(f"\n✅ Model set to: {model_name}")
     print(f"   Provider: {name} ({base_url})")
 
-
 # Lazy-export the model catalog at module level. Tests and a handful of
 # downstream call sites read `hermes_cli.main._PROVIDER_MODELS` directly,
 # so the symbol needs to be reachable as a module attribute. But importing
@@ -3599,7 +3134,6 @@ def _model_flow_named_custom(config, provider_info):
 # imports), so the explicit termux branch from before is no longer needed.
 _LAZY_MODEL_EXPORTS = ("_PROVIDER_MODELS",)
 
-
 def __getattr__(name):
     """Defer the model-catalog import until something actually reads it."""
     if name in _LAZY_MODEL_EXPORTS:
@@ -3609,13 +3143,11 @@ def __getattr__(name):
         return _PROVIDER_MODELS
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
-
 def _current_reasoning_effort(config) -> str:
     agent_cfg = config.get("agent")
     if isinstance(agent_cfg, dict):
         return str(agent_cfg.get("reasoning_effort") or "").strip().lower()
     return ""
-
 
 def _set_reasoning_effort(config, effort: str) -> None:
     agent_cfg = config.get("agent")
@@ -3623,7 +3155,6 @@ def _set_reasoning_effort(config, effort: str) -> None:
         agent_cfg = {}
         config["agent"] = agent_cfg
     agent_cfg["reasoning_effort"] = effort
-
 
 def _prompt_reasoning_effort_selection(efforts, current_effort=""):
     """Prompt for a reasoning effort. Returns effort, 'none', or None to keep current."""
@@ -3703,315 +3234,6 @@ def _prompt_reasoning_effort_selection(efforts, current_effort=""):
             print("Please enter a number")
         except (KeyboardInterrupt, EOFError):
             return None
-
-
-def _model_flow_copilot(config, current_model=""):
-    """GitHub Copilot flow using env vars, gh CLI, or OAuth device code."""
-    from hermes_cli.auth import (
-        PROVIDER_REGISTRY,
-        _prompt_model_selection,
-        _save_model_choice,
-        deactivate_provider,
-        resolve_api_key_provider_credentials,
-    )
-    from hermes_cli.config import save_env_value, load_config, save_config
-    from hermes_cli.models import (
-        _PROVIDER_MODELS,
-        fetch_api_models,
-        fetch_github_model_catalog,
-        github_model_reasoning_efforts,
-        copilot_model_api_mode,
-        normalize_copilot_model_id,
-    )
-
-    provider_id = "copilot"
-    pconfig = PROVIDER_REGISTRY[provider_id]
-
-    creds = resolve_api_key_provider_credentials(provider_id)
-    api_key = creds.get("api_key", "")
-    source = creds.get("source", "")
-
-    if not api_key:
-        print("No GitHub token configured for GitHub Copilot.")
-        print()
-        print("  Supported token types:")
-        print(
-            "    → OAuth token (gho_*)          via `copilot login` or device code flow"
-        )
-        print("    → Fine-grained PAT (github_pat_*)  with Copilot Requests permission")
-        print("    → GitHub App token (ghu_*)     via environment variable")
-        print("    ✗ Classic PAT (ghp_*)          NOT supported by Copilot API")
-        print()
-        print("  Options:")
-        print("    1. Login with GitHub (OAuth device code flow)")
-        print("    2. Enter a token manually")
-        print("    3. Cancel")
-        print()
-        try:
-            choice = input("  Choice [1-3]: ").strip()
-        except (KeyboardInterrupt, EOFError):
-            print()
-            return
-
-        if choice == "1":
-            try:
-                from hermes_cli.copilot_auth import copilot_device_code_login
-
-                token = copilot_device_code_login()
-                if token:
-                    save_env_value("COPILOT_GITHUB_TOKEN", token)
-                    print("  Copilot token saved.")
-                    print()
-                else:
-                    print("  Login cancelled or failed.")
-                    return
-            except Exception as exc:
-                print(f"  Login failed: {exc}")
-                return
-        elif choice == "2":
-            from hermes_cli.secret_prompt import masked_secret_prompt
-
-            try:
-                new_key = masked_secret_prompt("  Token (COPILOT_GITHUB_TOKEN): ").strip()
-            except (KeyboardInterrupt, EOFError):
-                print()
-                return
-            if not new_key:
-                print("  Cancelled.")
-                return
-            # Validate token type
-            try:
-                from hermes_cli.copilot_auth import validate_copilot_token
-
-                valid, msg = validate_copilot_token(new_key)
-                if not valid:
-                    print(f"  ✗ {msg}")
-                    return
-            except ImportError:
-                pass
-            save_env_value("COPILOT_GITHUB_TOKEN", new_key)
-            print("  Token saved.")
-            print()
-        else:
-            print("  Cancelled.")
-            return
-
-        creds = resolve_api_key_provider_credentials(provider_id)
-        api_key = creds.get("api_key", "")
-        source = creds.get("source", "")
-    else:
-        if source in {"GITHUB_TOKEN", "GH_TOKEN"}:
-            from hermes_cli.env_loader import format_secret_source_suffix
-            bw_suffix = format_secret_source_suffix(source)
-            print(f"  GitHub token: {api_key[:8]}... ✓ ({source}{bw_suffix})")
-        elif source == "gh auth token":
-            print("  GitHub token: ✓ (from `gh auth token`)")
-        else:
-            print("  GitHub token: ✓")
-        print()
-
-    effective_base = pconfig.inference_base_url
-
-    catalog = fetch_github_model_catalog(api_key)
-    live_models = (
-        [item.get("id", "") for item in catalog if item.get("id")]
-        if catalog
-        else fetch_api_models(api_key, effective_base)
-    )
-    normalized_current_model = (
-        normalize_copilot_model_id(
-            current_model,
-            catalog=catalog,
-            api_key=api_key,
-        )
-        or current_model
-    )
-    if live_models:
-        model_list = [model_id for model_id in live_models if model_id]
-        print(f"  Found {len(model_list)} model(s) from GitHub Copilot")
-    else:
-        model_list = _PROVIDER_MODELS.get(provider_id, [])
-        if model_list:
-            print(
-                "  ⚠ Could not auto-detect models from GitHub Copilot — showing defaults."
-            )
-            print('    Use "Enter custom model name" if you do not see your model.')
-
-    if model_list:
-        selected = _prompt_model_selection(
-            model_list, current_model=normalized_current_model
-        )
-    else:
-        try:
-            selected = input("Model name: ").strip()
-        except (KeyboardInterrupt, EOFError):
-            selected = None
-
-    if selected:
-        selected = (
-            normalize_copilot_model_id(
-                selected,
-                catalog=catalog,
-                api_key=api_key,
-            )
-            or selected
-        )
-        initial_cfg = load_config()
-        current_effort = _current_reasoning_effort(initial_cfg)
-        reasoning_efforts = github_model_reasoning_efforts(
-            selected,
-            catalog=catalog,
-            api_key=api_key,
-        )
-        selected_effort = None
-        if reasoning_efforts:
-            print(f"  {selected} supports reasoning controls.")
-            selected_effort = _prompt_reasoning_effort_selection(
-                reasoning_efforts, current_effort=current_effort
-            )
-
-        _save_model_choice(selected)
-
-        cfg = load_config()
-        model = cfg.get("model")
-        if not isinstance(model, dict):
-            model = {"default": model} if model else {}
-            cfg["model"] = model
-        model["provider"] = provider_id
-        model["base_url"] = effective_base
-        model["api_mode"] = copilot_model_api_mode(
-            selected,
-            catalog=catalog,
-            api_key=api_key,
-        )
-        if selected_effort is not None:
-            _set_reasoning_effort(cfg, selected_effort)
-        save_config(cfg)
-        deactivate_provider()
-
-        print(f"Default model set to: {selected} (via {pconfig.name})")
-        if reasoning_efforts:
-            if selected_effort == "none":
-                print("Reasoning disabled for this model.")
-            elif selected_effort:
-                print(f"Reasoning effort set to: {selected_effort}")
-    else:
-        print("No change.")
-
-
-def _model_flow_copilot_acp(config, current_model=""):
-    """GitHub Copilot ACP flow using the local Copilot CLI."""
-    from hermes_cli.auth import (
-        PROVIDER_REGISTRY,
-        _prompt_model_selection,
-        _save_model_choice,
-        deactivate_provider,
-        get_external_process_provider_status,
-        resolve_api_key_provider_credentials,
-        resolve_external_process_provider_credentials,
-    )
-    from hermes_cli.models import (
-        _PROVIDER_MODELS,
-        fetch_github_model_catalog,
-        normalize_copilot_model_id,
-    )
-    from hermes_cli.config import load_config, save_config
-
-    del config
-
-    provider_id = "copilot-acp"
-    pconfig = PROVIDER_REGISTRY[provider_id]
-
-    status = get_external_process_provider_status(provider_id)
-    resolved_command = (
-        status.get("resolved_command") or status.get("command") or "copilot"
-    )
-    effective_base = status.get("base_url") or pconfig.inference_base_url
-
-    print("  GitHub Copilot ACP delegates Hermes turns to `copilot --acp`.")
-    print("  Hermes currently starts its own ACP subprocess for each request.")
-    print("  Hermes uses your selected model as a hint for the Copilot ACP session.")
-    print(f"  Command: {resolved_command}")
-    print(f"  Backend marker: {effective_base}")
-    print()
-
-    try:
-        creds = resolve_external_process_provider_credentials(provider_id)
-    except Exception as exc:
-        print(f"  ⚠ {exc}")
-        print(
-            "  Set HERMES_COPILOT_ACP_COMMAND or COPILOT_CLI_PATH if Copilot CLI is installed elsewhere."
-        )
-        return
-
-    effective_base = creds.get("base_url") or effective_base
-
-    catalog_api_key = ""
-    try:
-        catalog_creds = resolve_api_key_provider_credentials("copilot")
-        catalog_api_key = catalog_creds.get("api_key", "")
-    except Exception:
-        pass
-
-    catalog = fetch_github_model_catalog(catalog_api_key)
-    normalized_current_model = (
-        normalize_copilot_model_id(
-            current_model,
-            catalog=catalog,
-            api_key=catalog_api_key,
-        )
-        or current_model
-    )
-
-    if catalog:
-        model_list = [item.get("id", "") for item in catalog if item.get("id")]
-        print(f"  Found {len(model_list)} model(s) from GitHub Copilot")
-    else:
-        model_list = _PROVIDER_MODELS.get("copilot", [])
-        if model_list:
-            print(
-                "  ⚠ Could not auto-detect models from GitHub Copilot — showing defaults."
-            )
-            print('    Use "Enter custom model name" if you do not see your model.')
-
-    if model_list:
-        selected = _prompt_model_selection(
-            model_list,
-            current_model=normalized_current_model,
-        )
-    else:
-        try:
-            selected = input("Model name: ").strip()
-        except (KeyboardInterrupt, EOFError):
-            selected = None
-
-    if not selected:
-        print("No change.")
-        return
-
-    selected = (
-        normalize_copilot_model_id(
-            selected,
-            catalog=catalog,
-            api_key=catalog_api_key,
-        )
-        or selected
-    )
-    _save_model_choice(selected)
-
-    cfg = load_config()
-    model = cfg.get("model")
-    if not isinstance(model, dict):
-        model = {"default": model} if model else {}
-        cfg["model"] = model
-    model["provider"] = provider_id
-    model["base_url"] = effective_base
-    model["api_mode"] = "chat_completions"
-    save_config(cfg)
-    deactivate_provider()
-
-    print(f"Default model set to: {selected} (via {pconfig.name})")
-
 
 def _prompt_api_key(pconfig, existing_key: str, provider_id: str = "") -> tuple:
     """Shared API-key entry point for ``hermes setup`` / ``hermes model``.
@@ -4094,7 +3316,6 @@ def _prompt_api_key(pconfig, existing_key: str, provider_id: str = "") -> tuple:
     # Keep (default, or any other input)
     print()
     return existing_key, False
-
 
 def _model_flow_kimi(config, current_model=""):
     """Kimi / Moonshot model selection with automatic endpoint routing.
@@ -4192,14 +3413,12 @@ def _model_flow_kimi(config, current_model=""):
     else:
         print("No change.")
 
-
 def _infer_stepfun_region(base_url: str) -> str:
     """Infer the current StepFun region from the configured endpoint."""
     normalized = (base_url or "").strip().lower()
     if "api.stepfun.com" in normalized:
         return "china"
     return "international"
-
 
 def _stepfun_base_url_for_region(region: str) -> str:
     from hermes_cli.auth import (
@@ -4212,7 +3431,6 @@ def _stepfun_base_url_for_region(region: str) -> str:
         if region == "china"
         else STEPFUN_STEP_PLAN_INTL_BASE_URL
     )
-
 
 def _model_flow_stepfun(config, current_model=""):
     """StepFun Step Plan flow with region-specific endpoints."""
@@ -4320,7 +3538,6 @@ def _model_flow_stepfun(config, current_model=""):
     else:
         print("No change.")
 
-
 def _model_flow_bedrock_api_key(config, region, current_model=""):
     """Bedrock API Key mode — uses the OpenAI-compatible bedrock-mantle endpoint.
 
@@ -4410,7 +3627,6 @@ def _model_flow_bedrock_api_key(config, region, current_model=""):
     else:
         print("  No change.")
 
-
 def _model_flow_bedrock(config, current_model=""):
     """AWS Bedrock provider: verify credentials, pick region, discover models.
 
@@ -4429,7 +3645,6 @@ def _model_flow_bedrock(config, current_model=""):
     print("  AWS Bedrock provider support has been removed.")
     print()
     return
-
 
 def _model_flow_api_key_provider(config, provider_id, current_model=""):
     """Generic flow for API-key providers (z.ai, MiniMax, OpenCode, etc.)."""
@@ -4656,7 +3871,6 @@ def _model_flow_api_key_provider(config, provider_id, current_model=""):
     else:
         print("No change.")
 
-
 def _run_anthropic_oauth_flow(save_env_value):
     """Run the Claude OAuth setup-token flow. Returns True if credentials were saved."""
     from agent.anthropic_adapter import (
@@ -4748,7 +3962,6 @@ def _run_anthropic_oauth_flow(save_env_value):
             return True
         print("  Cancelled — install Claude Code and try again.")
         return False
-
 
 def _model_flow_anthropic(config, current_model=""):
     """Flow for Anthropic provider — OAuth subscription, API key, or Claude Code creds."""
@@ -4902,13 +4115,11 @@ def _model_flow_anthropic(config, current_model=""):
     else:
         print("No change.")
 
-
 def cmd_login(args):
     """Authenticate Hermes CLI with a provider."""
     from hermes_cli.auth import login_command
 
     login_command(args)
-
 
 def cmd_logout(args):
     """Clear provider authentication."""
@@ -4916,13 +4127,11 @@ def cmd_logout(args):
 
     logout_command(args)
 
-
 def cmd_auth(args):
     """Manage pooled credentials."""
     from hermes_cli.auth_commands import auth_command
 
     auth_command(args)
-
 
 def cmd_status(args):
     """Show status of all components."""
@@ -4930,20 +4139,17 @@ def cmd_status(args):
 
     show_status(args)
 
-
 def cmd_cron(args):
     """Cron job management."""
     from hermes_cli.cron import cron_command
 
     cron_command(args)
 
-
 def cmd_webhook(args):
     """Webhook subscription management."""
     from hermes_cli.webhook import webhook_command
 
     webhook_command(args)
-
 
 def cmd_slack(args):
     """Slack integration helpers.
@@ -4975,13 +4181,11 @@ def cmd_slack(args):
     print(f"Unknown slack subcommand: {sub}", file=sys.stderr)
     return 1
 
-
 def cmd_kanban(args):
     """Multi-profile collaboration board."""
     from hermes_cli.kanban import kanban_command
 
     return kanban_command(args)
-
 
 def cmd_hooks(args):
     """Shell-hook inspection and management."""
@@ -4989,13 +4193,11 @@ def cmd_hooks(args):
 
     hooks_command(args)
 
-
 def cmd_doctor(args):
     """Check configuration and dependencies."""
     from hermes_cli.doctor import run_doctor
 
     run_doctor(args)
-
 
 def cmd_security(args):
     """Dispatch `hermes security <subcmd>`."""
@@ -5009,13 +4211,11 @@ def cmd_security(args):
     print(f"unknown security subcommand: {sub}", file=sys.stderr)
     sys.exit(2)
 
-
 def cmd_dump(args):
     """Dump setup summary for support/debugging."""
     from hermes_cli.dump import run_dump
 
     run_dump(args)
-
 
 def cmd_debug(args):
     """Debug tools (share report, etc.)."""
@@ -5023,13 +4223,11 @@ def cmd_debug(args):
 
     run_debug(args)
 
-
 def cmd_config(args):
     """Configuration management."""
     from hermes_cli.config import config_command
 
     config_command(args)
-
 
 def cmd_backup(args):
     """Back up Hermes home directory to a zip file."""
@@ -5042,13 +4240,11 @@ def cmd_backup(args):
 
         run_backup(args)
 
-
 def cmd_import(args):
     """Restore a Hermes backup from a zip file."""
     from hermes_cli.backup import run_import
 
     run_import(args)
-
 
 def _print_version_info(*, check_updates: bool = True) -> None:
     from hermes_cli.banner import format_banner_version_label
@@ -5075,11 +4271,9 @@ def _print_version_info(*, check_updates: bool = True) -> None:
     if not check_updates:
         return
 
-
 def cmd_version(args):
     """Show version."""
     _print_version_info(check_updates=True)
-
 
 def cmd_uninstall(args):
     """Uninstall Hermes Agent."""
@@ -5087,7 +4281,6 @@ def cmd_uninstall(args):
     from hermes_cli.uninstall import run_uninstall
 
     run_uninstall(args)
-
 
 def _clear_bytecode_cache(root: Path) -> int:
     """Remove all __pycache__ directories under *root*.
@@ -5116,7 +4309,6 @@ def _clear_bytecode_cache(root: Path) -> int:
             dirnames.clear()  # nothing left to recurse into
     return removed
 
-
 # Critical files that every ``hermes`` invocation imports at startup. If any
 # of these fail to parse after a pull, the CLI is bricked — the user can't
 # even run ``hermes update`` again to roll forward. The post-pull syntax
@@ -5132,7 +4324,6 @@ _UPDATE_CRITICAL_FILES = (
     "hermes_constants.py",
 )
 
-
 def _capture_head_sha(git_cmd, cwd) -> str | None:
     """Return the current HEAD SHA, or None if it can't be resolved."""
     try:
@@ -5146,7 +4337,6 @@ def _capture_head_sha(git_cmd, cwd) -> str | None:
         return result.stdout.strip() or None
     except (subprocess.CalledProcessError, OSError):
         return None
-
 
 def _validate_critical_files_syntax(root) -> tuple[bool, str | None, str | None]:
     """Compile each file in ``_UPDATE_CRITICAL_FILES`` to catch SyntaxErrors.
@@ -5188,7 +4378,6 @@ def _validate_critical_files_syntax(root) -> tuple[bool, str | None, str | None]
             except OSError as exc:
                 return False, str(path), f"could not read: {exc}"
     return True, None, None
-
 
 def _gateway_prompt(prompt_text: str, default: str = "", timeout: float = 300.0) -> str:
     """File-based IPC prompt for gateway mode.
@@ -5239,7 +4428,6 @@ def _gateway_prompt(prompt_text: str, default: str = "", timeout: float = 300.0)
     print(f"  (no response after {int(timeout)}s, using default: {default!r})")
     return default
 
-
 def _web_ui_build_needed(web_dir: Path) -> bool:
     """Return True if the web UI dist is missing or stale.
 
@@ -5281,7 +4469,6 @@ def _web_ui_build_needed(web_dir: Path) -> bool:
     if root_lock.exists() and root_lock.stat().st_mtime > dist_mtime:
         return True
     return False
-
 
 def _run_with_idle_timeout(
     cmd: list[str],
@@ -5380,7 +4567,6 @@ def _run_with_idle_timeout(
             rc = 124  # GNU `timeout` convention
     return subprocess.CompletedProcess(cmd, rc, stdout=combined, stderr="")
 
-
 def _run_npm_install_deterministic(
     npm: str,
     cwd: Path,
@@ -5423,7 +4609,6 @@ def _run_npm_install_deterministic(
         errors="replace",
         check=False,
     )
-
 
 def _build_web_ui(web_dir: Path, *, fatal: bool = False) -> bool:
     """Build the web UI frontend if npm is available.
@@ -5539,11 +4724,9 @@ def _build_web_ui(web_dir: Path, *, fatal: bool = False) -> bool:
     _say("  ✓ Web UI built")
     return True
 
-
 def _desktop_dist_exists(desktop_dir: Path) -> bool:
     """Return True when a local desktop renderer build is present."""
     return (desktop_dir / "dist" / "index.html").exists()
-
 
 # ---------------------------------------------------------------------------
 # Desktop build stamp — content-hash based skip logic
@@ -5591,7 +4774,6 @@ def _compute_desktop_content_hash(project_root: Path) -> str:
             pass
         h.update(b"\0")
 
-
     from pathspec import PathSpec
 
     gitignore = project_root / ".gitignore"
@@ -5625,12 +4807,10 @@ def _compute_desktop_content_hash(project_root: Path) -> str:
 
     return h.hexdigest()
 
-
 def _desktop_stamp_path() -> Path:
     """Return the path to the desktop build stamp file under $HERMES_HOME."""
     from hermes_constants import get_hermes_home
     return get_hermes_home() / "desktop-build-stamp.json"
-
 
 def _desktop_build_needed(desktop_dir: Path, project_root: Path, *, source_mode: bool) -> bool:
     """Return True when the desktop build output is stale or missing.
@@ -5667,7 +4847,6 @@ def _desktop_build_needed(desktop_dir: Path, project_root: Path, *, source_mode:
     current_hash = _compute_desktop_content_hash(project_root)
     return current_hash != saved_hash
 
-
 def _write_desktop_build_stamp(project_root: Path, *, source_mode: bool) -> None:
     """Write the desktop build stamp after a successful build."""
     stamp_file = _desktop_stamp_path()
@@ -5684,7 +4863,6 @@ def _write_desktop_build_stamp(project_root: Path, *, source_mode: bool) -> None
     except Exception as exc:
         # Never let stamp-writing block or fail a build
         logger.debug("Failed to write desktop build stamp: %s", exc)
-
 
 def _desktop_packaged_executable(desktop_dir: Path) -> Optional[Path]:
     """Return the current platform's unpacked Electron app executable."""
@@ -5709,7 +4887,6 @@ def _desktop_packaged_executable(desktop_dir: Path) -> Optional[Path]:
     if not existing:
         return None
     return max(existing, key=lambda p: p.stat().st_mtime)
-
 
 def _electron_download_cache_dirs() -> list[Path]:
     """Return the per-user Electron download cache directories for this OS.
@@ -5746,7 +4923,6 @@ def _electron_download_cache_dirs() -> list[Path]:
             seen.add(rc)
             out.append(rc)
     return out
-
 
 def _purge_electron_build_cache(desktop_dir: Path) -> list[Path]:
     """Clear the cached Electron download + half-written unpacked dir so the
@@ -5806,7 +4982,6 @@ def _purge_electron_build_cache(desktop_dir: Path) -> list[Path]:
 
     return removed
 
-
 def _desktop_macos_relaunchable_fixup(desktop_dir: Path) -> None:
     """Make a locally-built (unsigned) macOS desktop app survive in-place self-update.
 
@@ -5842,7 +5017,6 @@ def _desktop_macos_relaunchable_fixup(desktop_dir: Path) -> None:
         subprocess.run([codesign, "--force", "--deep", "--sign", "-", str(app)], check=False)
     except Exception as exc:
         print(f"  (warning: macOS relaunch fixup skipped: {exc})")
-
 
 def _desktop_linux_sandbox_fixup(packaged_executable: Path) -> bool:
     """Configure Electron's Linux SUID sandbox helper when required."""
@@ -5880,7 +5054,6 @@ def _desktop_linux_sandbox_fixup(packaged_executable: Path) -> bool:
             print(f"✗ Failed to configure Electron's Linux sandbox helper: {sandbox}")
             return False
     return True
-
 
 def cmd_gui(args: argparse.Namespace):
     """Build and launch the native Electron desktop GUI."""
@@ -6034,7 +5207,6 @@ def cmd_gui(args: argparse.Namespace):
     launch_result = subprocess.run([str(packaged_executable)], cwd=desktop_dir, env=env, check=False)
     sys.exit(launch_result.returncode)
 
-
 def _find_stale_dashboard_pids(
     *,
     exclude_pids: set[int] | None = None,
@@ -6141,7 +5313,6 @@ def _find_stale_dashboard_pids(
         dashboard_pids = [p for p in dashboard_pids if p not in exclude_pids]
     return dashboard_pids
 
-
 def _format_time_ago(iso_ts: str) -> str:
     """Render an ISO timestamp as `Xh ago` / `Xd ago` / `Xm ago`. Best effort."""
     try:
@@ -6160,7 +5331,6 @@ def _format_time_ago(iso_ts: str) -> str:
         return f"{secs // 86400}d ago"
     except Exception:
         return "recently"
-
 
 def _kill_stale_dashboard_processes(
     reason: str = "the running backend no longer matches the updated frontend",
@@ -6280,7 +5450,6 @@ def _kill_stale_dashboard_processes(
         print("  Restart the dashboard when you're ready:")
         print("    hermes dashboard --port <port>")
 
-
 # Back-compat alias: some tests and any external callers may import the old
 # warn-only name.  The new behaviour (kill stale processes) replaces it.
 _warn_stale_dashboard_processes = _kill_stale_dashboard_processes
@@ -6358,7 +5527,6 @@ def _coalesce_session_name_args(argv: list) -> list:
             result.append(token)
             i += 1
     return result
-
 
 def cmd_profile(args):
     """Profile management — create, delete, list, switch, alias."""
@@ -6933,7 +6101,6 @@ def cmd_profile(args):
                     print(f"      default: {er['default']}")
         print()
 
-
 def _render_distribution_plan(plan) -> None:
     """Print a human-readable summary of a pending distribution install."""
     from hermes_cli.profile_distribution import MANIFEST_FILENAME
@@ -6995,7 +6162,6 @@ def _render_distribution_plan(plan) -> None:
             "automatically — review and enable manually."
         )
 
-
 def _report_dashboard_status() -> int:
     """Print ``hermes dashboard`` PIDs and return the count.
 
@@ -7031,7 +6197,6 @@ def _report_dashboard_status() -> int:
         else:
             print(f"    PID {pid}")
     return len(pids)
-
 
 def cmd_dashboard(args):
     """Start the web UI server, or (with --stop/--status) manage running ones."""
@@ -7114,7 +6279,6 @@ def cmd_dashboard(args):
         allow_public=getattr(args, "insecure", False),
     )
 
-
 def cmd_completion(args, parser=None):
     """Print shell completion script."""
     from hermes_cli.completion import generate_bash, generate_zsh, generate_fish
@@ -7127,13 +6291,11 @@ def cmd_completion(args, parser=None):
     else:
         print(generate_bash(parser))
 
-
 def cmd_prompt_size(args):
     """Show a byte/char breakdown of the system prompt + tool schemas."""
     from hermes_cli.prompt_size import cmd_prompt_size as _impl
 
     _impl(args)
-
 
 def cmd_logs(args):
     """View and filter Hermes log files."""
@@ -7182,7 +6344,6 @@ _BUILTIN_SUBCOMMANDS = frozenset(
     }
 )
 
-
 # Top-level flags that take a value. Needed by ``_first_positional_argv``
 # so that in ``hermes -m gpt5 chat``, ``gpt5`` is correctly skipped as a
 # flag value rather than misclassified as a subcommand. Kept in sync with
@@ -7206,7 +6367,6 @@ _TOP_LEVEL_VALUE_FLAGS = frozenset(
         "-c", "--continue",
     }
 )
-
 
 def _first_positional_argv() -> str | None:
     """Return the first non-flag, non-flag-value token in ``sys.argv[1:]``.
@@ -7242,7 +6402,6 @@ def _first_positional_argv() -> str | None:
         return tok
     return None
 
-
 def _plugin_cli_discovery_needed() -> bool:
     """True when the CLI might be invoking a plugin-registered subcommand.
 
@@ -7263,7 +6422,6 @@ def _plugin_cli_discovery_needed() -> bool:
     # extra discovery cost is amortized over a full agent run anyway.
     return True
 
-
 _AGENT_COMMANDS = {None, "chat", "rl"}
 _AGENT_SUBCOMMANDS = {
     "cron": ("cron_command", {"run", "tick"}),
@@ -7271,11 +6429,9 @@ _AGENT_SUBCOMMANDS = {
     "mcp": ("mcp_action", {"serve"}),
 }
 
-
 def _is_tui_chat_launch(args) -> bool:
     """TUI removed — always returns False."""
     return False
-
 
 def _command_has_dedicated_mcp_startup(args) -> bool:
     if args.command == "gateway" and getattr(args, "gateway_command", None) == "run":
@@ -7284,12 +6440,10 @@ def _command_has_dedicated_mcp_startup(args) -> bool:
         return True
     return False
 
-
 def _should_background_mcp_startup(args) -> bool:
     if _is_tui_chat_launch(args):
         return False
     return args.command in {None, "chat", "rl"}
-
 
 def _prepare_agent_startup(args) -> None:
     """Discover plugins/MCP/hooks for commands that can run an agent turn."""
@@ -7355,7 +6509,6 @@ def _prepare_agent_startup(args) -> None:
             exc_info=True,
         )
 
-
 def _set_chat_arg_defaults(args) -> None:
     for attr, default in [
         ("query", None),
@@ -7369,7 +6522,6 @@ def _set_chat_arg_defaults(args) -> None:
     ]:
         if not hasattr(args, attr):
             setattr(args, attr, default)
-
 
 def _try_termux_fast_cli_launch() -> bool:
     """Run obvious Termux non-TUI chat/oneshot/version paths on a light parser."""
@@ -7440,11 +6592,9 @@ def _try_termux_fast_cli_launch() -> bool:
 
     return False
 
-
 def _try_termux_fast_tui_launch() -> bool:
     """TUI removed — always returns False."""
     return False
-
 
 def main():
     """Main entry point for hermes CLI."""
@@ -7851,7 +7001,6 @@ def main():
         # LSP is optional infrastructure — never let a registration
         # failure break the CLI overall.
         logger.debug("LSP CLI registration failed: %s", _lsp_err)
-
 
     # =========================================================================
     # postinstall command
@@ -10103,7 +9252,6 @@ Examples:
         args.func(args)
     else:
         parser.print_help()
-
 
 if __name__ == "__main__":
     main()
