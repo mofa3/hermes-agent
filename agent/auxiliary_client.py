@@ -2632,7 +2632,7 @@ def _refresh_provider_credentials(provider: str) -> bool:
         if normalized == "openai-codex":
             from hermes_cli.auth import resolve_codex_runtime_credentials
 
-            creds = resolve_codex_runtime_credentials(force_refresh=True)
+            creds = resolve_codex_runtime_credentials()
             if not str(creds.get("api_key", "") or "").strip():
                 return False
             _evict_cached_clients(normalized)
