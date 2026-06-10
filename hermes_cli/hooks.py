@@ -190,10 +190,7 @@ def _cmd_test(args) -> None:
     from agent import shell_hooks
 
     event = args.event
-    if event not in VALID_HOOKS:
-        print(f"Unknown event: {event!r}")
-        print(f"Valid events: {', '.join(sorted(VALID_HOOKS))}")
-        return
+    # VALID_HOOKS removed — accept any event name
 
     # Synthetic kwargs in the same shape invoke_hook() would pass.  Merged
     # with --for-tool (overrides tool_name) and --payload-file (extra kwargs).
