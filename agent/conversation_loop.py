@@ -62,6 +62,13 @@ from utils import base_url_host_matches, env_var_enabled
 
 logger = logging.getLogger(__name__)
 
+# ── Removed module stubs ──
+
+def is_token_provider(key):
+    """Stub — token provider check removed."""
+    return False
+
+# recovered_with_pool initialised in _handle_rate_limit
 
 def _ollama_context_limit_error(agent: Any, request_tokens: int) -> Optional[str]:
     """Return a user-facing error when Ollama is loaded with too little context."""
@@ -2692,6 +2699,7 @@ def run_conversation(
                     FailoverReason.rate_limit,
                     FailoverReason.billing,
                 }
+                recovered_with_pool = False  # credential pool removed
                 if is_rate_limited and agent._fallback_index < len(agent._fallback_chain):
                     if classified.reason == FailoverReason.billing:
                         agent._buffer_status(

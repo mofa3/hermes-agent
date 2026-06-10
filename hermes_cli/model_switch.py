@@ -1279,10 +1279,8 @@ def list_authenticated_providers(
             return True
         if slug_norm != current_norm:
             return False
-        try:
-            return bool(has_aws_credentials())
-        except Exception:
-            return False
+        # has_aws_credentials removed — AWS SDK providers deleted
+        return False
 
     data = fetch_models_dev()
 

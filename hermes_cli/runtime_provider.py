@@ -390,7 +390,7 @@ def _try_resolve_from_custom_config(
             custom_providers = get_compatible_custom_providers(config) if config else None
         if not custom_providers:
             return None
-        normalized_name = _normalize_custom_pool_name(provider_name) if provider_name else None
+        normalized_name = (provider_name or "").strip().lower()
         for entry in custom_providers:
             if not isinstance(entry, dict):
                 continue
@@ -399,7 +399,7 @@ def _try_resolve_from_custom_config(
                 continue
             entry_url = str(entry.get("base_url") or "").strip().rstrip("/")
             # Prefer name match, then base_url match
-            if normalized_name and _normalize_custom_pool_name(entry_name) == normalized_name:
+            if normalized_name and entry_name.strip().lower() == normalized_name:
                 pass
             elif entry_url and entry_url == normalized_url:
                 pass
@@ -608,13 +608,7 @@ def _resolve_named_custom_runtime(
             pass
     if requested_norm == "custom" and explicit_base_url:
         base_url = explicit_base_url.strip().rstrip("/")
-        # Check credential pool first — mirrors the named-custom-provider path
-        # so bare `provider: custom` with a configured custom_providers entry
-        # also gets its api_key from the pool instead of env var fallbacks.
-        pool_result = _try_resolve_from_custom_pool(base_url, "custom", None)
-        if pool_result:
-            pool_result["source"] = "direct-alias"
-            return pool_result
+        pool_result = None  # credential pool removed
         _da_is_openai_url   = base_url_host_matches(base_url, "openai.com") or base_url_host_matches(base_url, "openai.azure.com")
         _da_is_openrouter   = base_url_host_matches(base_url, "openrouter.ai")
         api_key_candidates = [
@@ -651,8 +645,7 @@ def _resolve_named_custom_runtime(
     if not base_url:
         return None
 
-    # Check if a credential pool exists for this custom endpoint
-    pool_result = _try_resolve_from_custom_pool(base_url, "custom", custom_provider.get("api_mode"), provider_name=custom_provider.get("name"))
+    pool_result = None  # credential pool removed
     if pool_result:
         # Propagate the model name even when using pooled credentials —
         # the pool doesn't know about the custom_providers model field.

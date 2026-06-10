@@ -58,6 +58,20 @@ from utils import base_url_host_matches
 # from inside that module.)
 logger = logging.getLogger("run_agent")
 
+# ── Removed module stubs ──
+
+def is_token_provider(key):
+    """Stub — token provider check removed. Always False."""
+    return False
+
+def _load_mem(provider_name: str):
+    """Stub — memory provider loader removed."""
+    return None
+
+def load_context_engine(engine_name: str):
+    """Stub — context engine loader removed."""
+    return None
+
 def _ra():
     """Lazy reference to ``run_agent`` so callers can patch
     ``run_agent.OpenAI`` / ``run_agent.cleanup_vm`` / ... and have those

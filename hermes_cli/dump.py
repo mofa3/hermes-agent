@@ -18,6 +18,11 @@ from hermes_cli.env_loader import load_hermes_dotenv
 from hermes_constants import display_hermes_home
 
 
+def is_excluded_skill_path(path) -> bool:
+    """Stub — skills filter removed. Always returns False."""
+    return False
+
+
 def _get_git_commit(project_root: Path) -> str:
     """Return short git commit hash, or '(unknown)'.
 
