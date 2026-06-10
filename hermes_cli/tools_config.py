@@ -114,13 +114,6 @@ def _xai_credentials_present() -> bool:
         return True
     except Exception:
         pass
-    try:
-        from tools.xai_http import get_env_value as _xai_get_env_value
-
-        if str(_xai_get_env_value("XAI_API_KEY") or "").strip():
-            return True
-    except Exception:
-        pass
     return bool(str(os.environ.get("XAI_API_KEY") or "").strip())
 
 # Platform-scoped toolsets: only appear in the `hermes tools` checklist for
@@ -2119,9 +2112,8 @@ def _detect_active_provider_index(
 # right catalog at picker time.
 
 def _fal_model_catalog():
-    """Lazy-load the FAL model catalog from the tool module."""
-    from tools.image_generation_tool import FAL_MODELS, DEFAULT_MODEL
-    return FAL_MODELS, DEFAULT_MODEL
+    """image_generation_tool removed — returns empty catalog."""
+    return {}, None
 
 IMAGEGEN_BACKENDS = {
     "fal": {
