@@ -1488,10 +1488,7 @@ def invoke_tool(agent, function_name: str, function_args: dict, effective_task_i
                     function_args.get("action", ""),
                     target,
                     function_args.get("content", ""),
-                    metadata=agent._build_memory_write_metadata(
-                        task_id=effective_task_id,
-                        tool_call_id=tool_call_id,
-                    ),
+                    metadata={},
                 )
             except Exception:
                 pass

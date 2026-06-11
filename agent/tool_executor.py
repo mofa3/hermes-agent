@@ -916,10 +916,7 @@ def execute_tool_calls_sequential(agent, assistant_message, messages: list, effe
                         function_args.get("action", ""),
                         target,
                         function_args.get("content", ""),
-                        metadata=agent._build_memory_write_metadata(
-                            task_id=effective_task_id,
-                            tool_call_id=getattr(tool_call, "id", None),
-                        ),
+                        metadata={},
                     )
                 except Exception:
                     pass

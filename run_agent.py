@@ -1314,33 +1314,6 @@ class AIAgent:
         from agent.chat_completion_helpers import cleanup_task_resources
         return cleanup_task_resources(self, task_id)
 
-    @staticmethod
-    def _summarize_background_review_actions(
-        review_messages: List[Dict],
-        prior_snapshot: List[Dict],
-    ) -> List[str]:
-        """agent.background_review removed — returns empty list."""
-        return []
-
-    def _spawn_background_review(
-        self,
-        messages_snapshot: List[Dict],
-        review_memory: bool = False,
-        review_skills: bool = False,
-    ) -> None:
-        """agent.background_review removed — no-op."""
-
-    def _build_memory_write_metadata(
-        self,
-        *,
-        write_origin: Optional[str] = None,
-        execution_context: Optional[str] = None,
-        task_id: Optional[str] = None,
-        tool_call_id: Optional[str] = None,
-    ) -> Dict[str, Any]:
-        """agent.background_review removed — returns empty dict."""
-        return {}
-
     def _apply_persist_user_message_override(self, messages: List[Dict]) -> None:
         """Rewrite the current-turn user message before persistence/return.
 
@@ -3192,14 +3165,10 @@ class AIAgent:
             )
 
     def _run_codex_stream(self, api_kwargs: dict, client: Any = None, on_first_delta: callable = None):
-        """Codex runtime removed — raises NotImplementedError."""
-        raise NotImplementedError("agent.codex_runtime removed")
-
-    def _run_codex_create_stream_fallback(self, api_kwargs: dict, client: Any = None):
-        """Codex runtime removed — raises NotImplementedError."""
-        raise NotImplementedError("agent.codex_runtime removed")
+        raise NotImplementedError("Codex responses API is not available")
 
     def _try_refresh_codex_client_credentials(self, *, force: bool = True) -> bool:
+        # Codex runtime removed — credentials are no longer managed here.
         return False
 
     def _try_refresh_nous_client_credentials(
