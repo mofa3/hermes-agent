@@ -3160,8 +3160,8 @@ class HermesCLI:
             self._resumed = True
         else:
             timestamp_str = self.session_start.strftime("%Y%m%d_%H%M%S")
-            short_uuid = uuid.uuid4().hex[:6]
-            self.session_id = f"{timestamp_str}_{short_uuid}"
+            from hermes_ids import make_session_id
+            self.session_id = make_session_id()
         
         # History file for persistent input recall across sessions
         self._history_file = _hermes_home / ".hermes_history"
@@ -6413,9 +6413,8 @@ class HermesCLI:
                 pass
 
         self.session_start = datetime.now()
-        timestamp_str = self.session_start.strftime("%Y%m%d_%H%M%S")
-        short_uuid = uuid.uuid4().hex[:6]
-        self.session_id = f"{timestamp_str}_{short_uuid}"
+        from hermes_ids import make_session_id
+        self.session_id = make_session_id()
         self.conversation_history = []
         self._pending_title = None
         self._resumed = False
@@ -6886,10 +6885,8 @@ class HermesCLI:
         branch_name = parts[1].strip() if len(parts) > 1 else ""
 
         # Generate the new session ID
-        now = datetime.now()
-        timestamp_str = now.strftime("%Y%m%d_%H%M%S")
-        short_uuid = uuid.uuid4().hex[:6]
-        new_session_id = f"{timestamp_str}_{short_uuid}"
+        from hermes_ids import make_session_id
+        new_session_id = make_session_id()
 
         # Determine branch title
         if branch_name:
@@ -15057,6 +15054,13 @@ def main(
         print("Starting Hermes Gateway (messaging platforms)...")
         asyncio.run(start_gateway())
         return
+
+    # Preload skills manifest so agent sessions don't pay cold-scan cost.
+    try:
+        from agent.prompt_builder import build_skills_system_prompt
+        build_skills_system_prompt()
+    except Exception:
+        pass
 
     # Skip worktree for list commands (they exit immediately)
     if not list_tools and not list_toolsets:

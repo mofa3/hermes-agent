@@ -57,7 +57,7 @@ from agent.retry_utils import jittered_backoff
 from agent.trajectory import has_incomplete_scratchpad
 from agent.usage_pricing import estimate_usage_cost, normalize_usage
 from hermes_constants import PARTIAL_STREAM_STUB_ID
-from hermes_logging import set_session_context
+from hermes_logging import set_session_context, set_turn_id
 from utils import base_url_host_matches, env_var_enabled
 
 logger = logging.getLogger(__name__)
@@ -362,6 +362,8 @@ def run_conversation(
     # Tag all log records on this thread with the session ID so
     # ``hermes logs --session <id>`` can filter a single conversation.
     set_session_context(agent.session_id)
+    from hermes_ids import make_turn_id
+    set_turn_id(make_turn_id())
 
     # Bind the skill write-origin ContextVar for this thread so tool
     # handlers (e.g. skill_manage create) can tell whether they are

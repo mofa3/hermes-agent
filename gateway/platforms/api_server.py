@@ -52,6 +52,7 @@ except ImportError:
     AIOHTTP_AVAILABLE = False
     web = None  # type: ignore[assignment]
 
+from hermes_ids import make_session_id
 from gateway.config import Platform, PlatformConfig
 from gateway.platforms.base import (
     BasePlatformAdapter,
@@ -1357,7 +1358,7 @@ class APIServerAdapter(BasePlatformAdapter):
             return web.json_response(_openai_error("Session database unavailable", code="session_db_unavailable"), status=503)
 
         raw_id = body.get("id") or body.get("session_id")
-        session_id = str(raw_id).strip() if raw_id else f"api_{int(time.time())}_{uuid.uuid4().hex[:8]}"
+        session_id = str(raw_id).strip() if raw_id else f"api_{make_session_id()}"
         if not session_id or re.search(r'[\r\n\x00]', session_id):
             return web.json_response(_openai_error("Invalid session ID", code="invalid_session_id"), status=400)
         if len(session_id) > self._MAX_SESSION_HEADER_LEN:

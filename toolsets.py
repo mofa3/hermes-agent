@@ -28,6 +28,8 @@ from typing import List, Dict, Any, Set, Optional
 # Shared tool list for CLI and all messaging platform toolsets.
 # Edit this once to update all platforms simultaneously.
 _HERMES_CORE_TOOLS = [
+    # Skills — automatic discovery and loading, available on all platforms
+    "skills_list", "skill_view", "skill_manage",
     # Web
     "web_search", "web_extract",
     # Terminal + process management

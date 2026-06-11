@@ -29,7 +29,8 @@ Session context:
 
 import logging
 import os
-import threading
+from contextlib import contextmanager
+from contextvars import ContextVar
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Optional, Sequence
@@ -41,8 +42,10 @@ from hermes_constants import get_config_path, get_hermes_home
 # unless ``force=True``.
 _logging_initialized = False
 
-# Thread-local storage for per-conversation session context.
-_session_context = threading.local()
+# ContextVar-based session/turn IDs — thread-safe and async-safe.
+# Each asyncio Task / thread gets its own isolated copy.
+_session_id: ContextVar[str] = ContextVar("hermes_session_id", default="")
+_turn_id: ContextVar[str] = ContextVar("hermes_turn_id", default="")
 
 # Default log format — includes timestamp, level, optional session tag,
 # logger name, and message.  The ``%(session_tag)s`` field is guaranteed to
@@ -74,17 +77,47 @@ _NOISY_LOGGERS = (
 # ---------------------------------------------------------------------------
 
 def set_session_context(session_id: str) -> None:
-    """Set the session ID for the current thread.
-
-    All subsequent log records on this thread will include ``[session_id]``
-    in the formatted output.  Call at the start of ``run_conversation()``.
-    """
-    _session_context.session_id = session_id
+    """Set the session ID for the current context (thread + async-safe)."""
+    _session_id.set(session_id)
 
 
 def clear_session_context() -> None:
-    """Clear the session ID for the current thread."""
-    _session_context.session_id = None
+    """Clear the session ID for the current context."""
+    _session_id.set("")
+
+
+def set_turn_id(tid: str) -> None:
+    """Set the turn ID for the current context (thread + async-safe)."""
+    _turn_id.set(tid)
+
+
+def get_turn_id() -> str:
+    """Return the current turn ID, or empty string if not set."""
+    return _turn_id.get()
+
+
+@contextmanager
+def session_log_context(sid: str):
+    """Context manager: all log lines inside the block carry *sid*.
+
+    Thread-safe and async-safe via contextvars.  Automatically cleared
+    on exit, including on exception paths.
+    """
+    token = _session_id.set(sid)
+    try:
+        yield
+    finally:
+        _session_id.reset(token)
+
+
+@contextmanager
+def turn_log_context(tid: str):
+    """Context manager: all log lines inside the block carry *tid*."""
+    token = _turn_id.set(tid)
+    try:
+        yield
+    finally:
+        _turn_id.reset(token)
 
 
 # ---------------------------------------------------------------------------
@@ -110,8 +143,15 @@ def _install_session_record_factory() -> None:
 
     def _session_record_factory(*args, **kwargs):
         record = current_factory(*args, **kwargs)
-        sid = getattr(_session_context, "session_id", None)
-        record.session_tag = f" [{sid}]" if sid else ""  # type: ignore[attr-defined]
+        sid = _session_id.get()
+        tid = _turn_id.get()
+        if sid and tid:
+            tag = f" [{sid}_{tid}]"
+        elif sid:
+            tag = f" [{sid}]"
+        else:
+            tag = ""
+        record.session_tag = tag  # type: ignore[attr-defined]
         return record
 
     _session_record_factory._hermes_session_injector = True  # type: ignore[attr-defined]

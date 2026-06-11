@@ -869,7 +869,8 @@ class SessionStore:
                 reset_had_activity = False
 
             # Create new session
-            session_id = f"{now.strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:8]}"
+            from hermes_ids import make_session_id
+            session_id = make_session_id()
 
             entry = SessionEntry(
                 session_key=session_key,
@@ -1097,7 +1098,8 @@ class SessionStore:
             db_end_session_id = old_entry.session_id
 
             now = _now()
-            session_id = f"{now.strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:8]}"
+            from hermes_ids import make_session_id
+            session_id = make_session_id()
 
             new_entry = SessionEntry(
                 session_key=session_key,

@@ -8477,14 +8477,8 @@ class GatewayRunner:
         """Inner handler that runs under the _running_agents sentinel guard."""
         _msg_start_time = time.time()
         _platform_name = source.platform.value if hasattr(source.platform, "value") else str(source.platform)
-        _msg_preview = (event.text or "")[:80].replace("\n", " ")
-        logger.info(
-            "inbound message: platform=%s user=%s chat=%s msg=%r",
-            _platform_name, source.user_name or source.user_id or "unknown",
-            source.chat_id or "unknown", _msg_preview,
-        )
-
-        # Get or create session
+        # Get or create session BEFORE logging so the inbound-message line
+        # carries the session_id for end-to-end traceability.
         # Topic-mode DMs: rewrite a stale/foreign thread_id to the user's
         # last-active topic so a cross-topic Reply or stripped plain reply
         # doesn't fragment the conversation across sessions.
@@ -8503,6 +8497,16 @@ class GatewayRunner:
         session_entry = self.session_store.get_or_create_session(source)
         session_key = session_entry.session_key
         self._cache_session_source(session_key, source)
+
+        from hermes_logging import session_log_context
+
+        with session_log_context(session_entry.session_id):
+            _msg_preview = (event.text or "")[:80].replace("\n", " ")
+            logger.info(
+                "inbound message: platform=%s user=%s chat=%s msg=%r",
+                _platform_name, source.user_name or source.user_id or "unknown",
+                source.chat_id or "unknown", _msg_preview,
+            )
         if self._is_telegram_topic_lane(source):
             try:
                 binding = self._session_db.get_telegram_topic_binding(
@@ -13582,11 +13586,8 @@ class GatewayRunner:
         branch_name = event.get_command_args().strip()
 
         # Generate the new session ID
-        from datetime import datetime as _dt
-        now = _dt.now()
-        timestamp_str = now.strftime("%Y%m%d_%H%M%S")
-        short_uuid = _uuid.uuid4().hex[:6]
-        new_session_id = f"{timestamp_str}_{short_uuid}"
+        from hermes_ids import make_session_id
+        new_session_id = make_session_id()
 
         # Determine branch title
         if branch_name:
@@ -19464,6 +19465,14 @@ async def start_gateway(config: Optional[GatewayConfig] = None, replace: bool = 
             logger.error("Gateway exiting cleanly: %s", runner.exit_reason)
         return True
     
+    # Preload skills manifest into cache so the first user message doesn't
+    # pay the cold filesystem-scan cost. Safe to call from any thread.
+    try:
+        from agent.prompt_builder import build_skills_system_prompt
+        build_skills_system_prompt()
+    except Exception:
+        pass
+
     # Start background cron ticker so scheduled jobs fire automatically.
     # Pass the event loop so cron delivery can use live adapters (E2EE support).
     cron_stop = threading.Event()
