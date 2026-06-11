@@ -109,7 +109,6 @@ def _locales_dir() -> Path:
     # log (logger.debug "i18n catalog missing for %s at %s") stays informative.
     return source_dir
 
-
 def _normalize_lang(value: Any) -> str:
     """Normalize a user-supplied language value to a supported code.
 
