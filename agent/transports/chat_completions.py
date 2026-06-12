@@ -16,6 +16,14 @@ from agent.prompt_builder import DEVELOPER_ROLE_MODELS
 from agent.transports.base import ProviderTransport
 from agent.transports.types import NormalizedResponse, ToolCall, Usage
 
+# Kimi/Moonshot schema sanitization — imported lazily to avoid crashing when
+# the module was removed (e.g. in minimal deployments that don't use Kimi).
+try:
+    from agent.moonshot_schema import is_moonshot_model, sanitize_moonshot_tools
+except ImportError:
+    is_moonshot_model = lambda m: False  # type: ignore
+    sanitize_moonshot_tools = lambda t: t  # type: ignore
+
 _LM_VALID_EFFORTS = {"none", "minimal", "low", "medium", "high", "xhigh"}
 _LM_EFFORT_ALIASES = {"off": "none", "on": "medium"}
 

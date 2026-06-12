@@ -27,14 +27,6 @@ class ProviderConfig:
 
 
 PROVIDER_REGISTRY: Dict[str, ProviderConfig] = {
-    "openrouter": ProviderConfig(
-        id="openrouter",
-        name="OpenRouter",
-        auth_type="api_key",
-        inference_base_url="https://openrouter.ai/api/v1",
-        api_key_env_vars=("OPENROUTER_API_KEY",),
-        base_url_env_var="OPENROUTER_BASE_URL",
-    ),
     "anthropic": ProviderConfig(
         id="anthropic",
         name="Anthropic",
@@ -43,20 +35,12 @@ PROVIDER_REGISTRY: Dict[str, ProviderConfig] = {
         api_key_env_vars=("ANTHROPIC_API_KEY", "ANTHROPIC_TOKEN"),
         base_url_env_var="ANTHROPIC_BASE_URL",
     ),
-    "openai-api": ProviderConfig(
-        id="openai-api",
-        name="OpenAI API",
-        auth_type="api_key",
-        inference_base_url="https://api.openai.com/v1",
-        api_key_env_vars=("OPENAI_API_KEY",),
-        base_url_env_var="OPENAI_BASE_URL",
-    ),
     "custom": ProviderConfig(
         id="custom",
         name="Custom Endpoint",
         auth_type="api_key",
         inference_base_url="",
-        api_key_env_vars=("CUSTOM_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY"),
+        api_key_env_vars=("CUSTOM_API_KEY", "OPENAI_API_KEY"),
         base_url_env_var="CUSTOM_BASE_URL",
     ),
 }
@@ -65,25 +49,20 @@ try:
     from providers import list_providers as _lp
     for _pp in _lp():
         if _pp.name not in PROVIDER_REGISTRY:
+            # Map ProviderProfile fields → ProviderConfig
+            base_url_env = getattr(_pp, "base_url_env_var", "") or ""
             PROVIDER_REGISTRY[_pp.name] = ProviderConfig(
                 id=_pp.name,
                 name=_pp.name,
                 auth_type=_pp.auth_type or "api_key",
                 inference_base_url=_pp.base_url or "",
-                api_key_env_vars=tuple(_pp.api_key_env_vars or ()),
-                base_url_env_var=_pp.base_url_env_var or "",
+                api_key_env_vars=tuple(getattr(_pp, "env_vars", ()) or ()),
+                base_url_env_var=base_url_env,
             )
 except Exception:
     pass
 
 
-# Legacy constants — still referenced by runtime_provider, credential_pool, et al.
-# Will be removed when those modules are refactored per enterprise plan.
-DEFAULT_XAI_OAUTH_BASE_URL = "https://api.x.ai/v1"
-DEFAULT_CODEX_BASE_URL = "https://chatgpt.com/backend-api/codex"
-DEFAULT_QWEN_BASE_URL = "https://portal.qwen.ai/v1"
-DEFAULT_NOUS_INFERENCE_URL = "https://inference-api.nousresearch.com/v1"
-CODEX_ACCESS_TOKEN_REFRESH_SKEW_SECONDS = 120
 
 
 class AuthError(RuntimeError):
@@ -168,16 +147,15 @@ def resolve_provider(
     """Determine which inference provider to use.
 
     Priority:
-    1. Explicit request (openrouter, anthropic, openai-api, custom)
-    2. OPENROUTER_API_KEY or OPENAI_API_KEY env → openrouter
-    3. ANTHROPIC_API_KEY env → anthropic
+    1. Explicit request (anthropic, deepseek, custom)
+    2. ANTHROPIC_API_KEY env → anthropic
+    3. Scan PROVIDER_REGISTRY for configured keys
     4. Fallback: raise AuthError
     """
     normalized = (requested or "auto").strip().lower()
 
     _ALIASES = {
         "claude": "anthropic", "claude-code": "anthropic",
-        "openai": "openai-api",
     }
     normalized = _ALIASES.get(normalized, normalized)
 
@@ -190,10 +168,7 @@ def resolve_provider(
         )
 
     if explicit_api_key or explicit_base_url:
-        return "openrouter"
-
-    if has_usable_secret(os.getenv("OPENROUTER_API_KEY")) or has_usable_secret(os.getenv("OPENAI_API_KEY")):
-        return "openrouter"
+        return "custom"
 
     if has_usable_secret(os.getenv("ANTHROPIC_API_KEY")):
         return "anthropic"
@@ -206,8 +181,8 @@ def resolve_provider(
                 return pid
 
     raise AuthError(
-        "No inference provider configured. Set OPENROUTER_API_KEY, "
-        "ANTHROPIC_API_KEY, or OPENAI_API_KEY.",
+        "No inference provider configured. Set ANTHROPIC_API_KEY "
+        "or configure a provider in config.yaml.",
         code="no_provider_configured",
     )
 

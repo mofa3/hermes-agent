@@ -94,6 +94,7 @@ deepseek = DeepSeekProfile(
         "deepseek-reasoner",
     ),
     base_url="https://api.deepseek.com/v1",
+    base_url_env_var="DEEPSEEK_BASE_URL",
     default_aux_model="deepseek-chat",
 )
 

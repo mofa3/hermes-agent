@@ -211,43 +211,6 @@ class TestCopyReasoningContentForApi:
         agent._copy_reasoning_content_for_api(source, api_msg)
         assert api_msg["reasoning_content"] == " "
 
-    def test_kimi_poisoned_cross_provider_history_padded(self) -> None:
-        """Kimi path of #15748 — same rule as DeepSeek."""
-        agent = _make_agent(provider="kimi-coding", model="kimi-k2.5")
-        source = {
-            "role": "assistant",
-            "content": "",
-            "reasoning": "DeepSeek chain of thought from a prior turn",
-            "tool_calls": [{"id": "c1", "function": {"name": "terminal"}}],
-        }
-        api_msg: dict = {}
-        agent._copy_reasoning_content_for_api(source, api_msg)
-        assert api_msg["reasoning_content"] == " "
-
-    def test_kimi_path_still_works(self) -> None:
-        """Existing Kimi detection still pads reasoning_content."""
-        agent = _make_agent(provider="kimi-coding", model="kimi-k2.5")
-        source = {
-            "role": "assistant",
-            "content": "",
-            "tool_calls": [{"id": "c1", "function": {"name": "terminal"}}],
-        }
-        api_msg: dict = {}
-        agent._copy_reasoning_content_for_api(source, api_msg)
-        assert api_msg.get("reasoning_content") == " "
-
-    def test_kimi_moonshot_base_url(self) -> None:
-        agent = _make_agent(
-            provider="custom", model="kimi-k2", base_url="https://api.moonshot.ai/v1"
-        )
-        source = {
-            "role": "assistant",
-            "content": "",
-            "tool_calls": [{"id": "c1", "function": {"name": "terminal"}}],
-        }
-        api_msg: dict = {}
-        agent._copy_reasoning_content_for_api(source, api_msg)
-        assert api_msg.get("reasoning_content") == " "
 
     def test_non_thinking_provider_not_padded(self) -> None:
         """Providers that don't require the echo are untouched."""
@@ -396,16 +359,6 @@ class TestBuildAssistantMessagePadsStrictProviders:
                 id="deepseek-attr-absent",
             ),
             pytest.param(
-                "kimi-coding", "kimi-k2.6", "",
-                None, " ",
-                id="kimi-attr-none",
-            ),
-            pytest.param(
-                "custom", "kimi-k2", "https://api.moonshot.ai/v1",
-                _ATTR_ABSENT, " ",
-                id="moonshot-base-url",
-            ),
-            pytest.param(
                 "openrouter", "anthropic/claude-sonnet-4.6", "https://openrouter.ai/api/v1",
                 _ATTR_ABSENT, _EXPECT_NOT_PRESENT,
                 id="openrouter-no-pad",
@@ -455,32 +408,6 @@ class TestBuildAssistantMessagePadsStrictProviders:
         msg = agent._build_assistant_message(msg_in, finish_reason="tool_calls")
         assert msg["reasoning_content"] == "streamed thoughts"
 
-
-class TestNeedsKimiToolReasoning:
-    """The extracted _needs_kimi_tool_reasoning() helper keeps Kimi behavior intact."""
-
-    @pytest.mark.parametrize(
-        "provider,base_url",
-        [
-            ("kimi-coding", ""),
-            ("kimi-coding-cn", ""),
-            ("custom", "https://api.kimi.com/v1"),
-            ("custom", "https://api.moonshot.ai/v1"),
-            ("custom", "https://api.moonshot.cn/v1"),
-        ],
-    )
-    def test_kimi_signals(self, provider: str, base_url: str) -> None:
-        agent = _make_agent(provider=provider, model="kimi-k2", base_url=base_url)
-        assert agent._needs_kimi_tool_reasoning() is True
-
-    def test_non_kimi_provider(self) -> None:
-        agent = _make_agent(
-            provider="openrouter",
-            model="moonshotai/kimi-k2",
-            base_url="https://openrouter.ai/api/v1",
-        )
-        # model name contains 'moonshot' but host is openrouter — should be False
-        assert agent._needs_kimi_tool_reasoning() is False
 
 
 class TestReapplyReasoningEchoForProviderSwitch:
