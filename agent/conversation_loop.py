@@ -243,12 +243,6 @@ def _restore_or_build_system_prompt(agent, system_message, conversation_history)
     # prompt) — build from scratch.
     agent._cached_system_prompt = agent._build_system_prompt(system_message)
 
-    # Plugin hook: on_session_start — removed
-    try:
-        pass  # hook removed
-    except Exception as exc:
-        logger.warning("on_session_start hook failed: %s", exc)
-
     # Cold-start credits seed (L3) — fallback for the first-turn path. The
     # desktop build seeds at session OPEN, so this call is usually a no-op there
     # (idempotent: skips when _credits_state already exists). For the plain CLI / any path that didn't seed
@@ -658,10 +652,6 @@ def run_conversation(
     #
     # All injected context is ephemeral (not persisted to session DB).
     _plugin_user_context = ""
-    try:
-        pass  # hook removed
-    except Exception as exc:
-        logger.warning("pre_llm_call hook failed: %s", exc)
 
     # Main conversation loop
     api_call_count = 0
@@ -721,20 +711,6 @@ def run_conversation(
             _ext_prefetch_cache = agent._memory_manager.prefetch_all(_query) or ""
         except Exception:
             pass
-
-    # Optional opt-in runtime: if api_mode == codex_app_server, hand the
-    # turn to the codex app-server subprocess (terminal/file ops/patching
-    # all run inside Codex). Default Hermes path is bypassed entirely.
-    # See agent/transports/codex_app_server_session.py for the adapter
-    # and references/codex-app-server-runtime.md for the rationale.
-    if agent.api_mode == "codex_app_server":
-        return agent._run_codex_app_server_turn(
-            user_message=user_message,
-            original_user_message=original_user_message,
-            messages=messages,
-            effective_task_id=effective_task_id,
-            should_review_memory=_should_review_memory,
-        )
 
     while (api_call_count < agent.max_iterations and agent.iteration_budget.remaining > 0) or agent._budget_grace_call:
         # Reset per-turn checkpoint dedup so each iteration can take one snapshot
@@ -1163,11 +1139,6 @@ def run_conversation(
                     _sanitize_structure_non_ascii(api_kwargs)
                 if agent.api_mode == "codex_responses":
                     api_kwargs = agent._get_transport().preflight_kwargs(api_kwargs, allow_stream=False)
-
-                try:
-                    pass  # hook removed
-                except Exception:
-                    pass
 
                 if env_var_enabled("HERMES_DUMP_REQUESTS"):
                     agent._dump_api_request_debug(api_kwargs, reason="preflight")
@@ -3472,11 +3443,6 @@ def run_conversation(
                 else:
                     assistant_message.content = str(raw)
 
-            try:
-                pass  # hook removed
-            except Exception:
-                pass
-
             # Handle assistant response
             if assistant_message.content and not agent.quiet_mode:
                 if agent.verbose_logging:
@@ -4535,20 +4501,7 @@ def run_conversation(
 
     _response_transformed = False
 
-    # Plugin hooks: transform_llm_output / post_llm_call — removed
-    if final_response and not interrupted:
-        try:
-            pass  # hook removed
-        except Exception as exc:
-            logger.warning("transform_llm_output hook failed: %s", exc)
-
-    if final_response and not interrupted:
-        try:
-            pass  # hook removed
-        except Exception as exc:
-            logger.warning("post_llm_call hook failed: %s", exc)
-
-    # Extract reasoning from the CURRENT turn only.  Walk backwards
+# Extract reasoning from the CURRENT turn only.  Walk backwards
     # but stop at the user message that started this turn — anything
     # earlier is from a prior turn and must not leak into the reasoning
     # box (confusing stale display; #17055).  Within the current turn
@@ -4640,14 +4593,6 @@ def run_conversation(
     # provider before the second message. Actual session-end cleanup is
     # handled by the CLI (atexit / /reset) and gateway (session expiry /
     # _reset_session).
-
-    # Plugin hook: on_session_end
-    # Fired at the very end of every run_conversation call.
-    # Plugins can use this for cleanup, flushing buffers, etc.
-    try:
-                pass  # hook removed
-    except Exception as exc:
-        logger.warning("on_session_end hook failed: %s", exc)
 
     return result
 

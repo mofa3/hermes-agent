@@ -4,9 +4,9 @@ Shared ID generation for sessions and conversation turns.
 Session ID: 6-char alphanumeric (lowercase + digits, 36 chars, ~2.1B space).
 Turn ID:    10-char alphanumeric (36^10 ≈ 3.6 × 10^15 space).
 
-Context propagation (thread + async safe) is handled by ``hermes_logging``
-via ``set_session_context`` / ``set_turn_id`` / ``session_log_context`` /
-``turn_log_context``.
+This module only generates IDs. Context propagation (thread + async safe)
+lives in ``hermes_logging`` — see set_session_context, set_turn_id,
+session_log_context, and turn_log_context there.
 """
 
 import secrets

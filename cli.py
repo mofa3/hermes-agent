@@ -9101,7 +9101,6 @@ class HermesCLI:
             os.environ["BROWSER_CDP_URL"] = cdp_url
             # Eagerly start the CDP supervisor so pending_dialogs + frame_tree
             # show up in the next browser_snapshot.  No-op if already started.
-            pass  # browser_tool removed
             print()
             print("🌐 Browser connected to live Chromium-family browser via CDP")
             print(f"   Endpoint: {cdp_url}")
@@ -9125,10 +9124,6 @@ class HermesCLI:
         elif sub == "disconnect":
             if current:
                 os.environ.pop("BROWSER_CDP_URL", None)
-                try:
-                    pass  # browser_tool removed
-                except Exception:
-                    pass
                 print()
                 print("🌐 Browser disconnected from live Chromium-family browser")
                 print("   Browser tools reverted to default mode (local headless or cloud provider)")
@@ -15060,7 +15055,7 @@ def main(
         from agent.prompt_builder import build_skills_system_prompt
         build_skills_system_prompt()
     except Exception:
-        pass
+        logger.debug("Skills preload failed (CLI will still run)", exc_info=True)
 
     # Skip worktree for list commands (they exit immediately)
     if not list_tools and not list_toolsets:

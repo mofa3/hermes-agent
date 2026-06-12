@@ -77,17 +77,32 @@ _NOISY_LOGGERS = (
 # ---------------------------------------------------------------------------
 
 def set_session_context(session_id: str) -> None:
-    """Set the session ID for the current context (thread + async-safe)."""
+    """Set the session ID for the current context (thread + async-safe).
+
+    Typically called at the start of ``run_conversation()``.  Prefer
+    ``session_log_context()`` for scoped blocks — it auto-restores the
+    previous value on exit, including on exception paths.
+    """
     _session_id.set(session_id)
 
 
 def clear_session_context() -> None:
-    """Clear the session ID for the current context."""
+    """Clear the session ID for the current context.
+
+    Note: this unconditionally overwrites to ``""``.  If nested inside a
+    ``session_log_context()`` block, the context manager will restore the
+    original value on exit regardless.
+    """
     _session_id.set("")
 
 
 def set_turn_id(tid: str) -> None:
-    """Set the turn ID for the current context (thread + async-safe)."""
+    """Set the turn ID for the current context (thread + async-safe).
+
+    Called once at the start of ``run_conversation()`` — the ID persists
+    for the lifetime of the coroutine / thread via ContextVar propagation.
+    For scoped blocks, use ``turn_log_context()`` instead.
+    """
     _turn_id.set(tid)
 
 
@@ -100,8 +115,8 @@ def get_turn_id() -> str:
 def session_log_context(sid: str):
     """Context manager: all log lines inside the block carry *sid*.
 
-    Thread-safe and async-safe via contextvars.  Automatically cleared
-    on exit, including on exception paths.
+    Thread-safe and async-safe via contextvars.  Automatically restored
+    to the previous value on exit, including on exception paths.
     """
     token = _session_id.set(sid)
     try:
@@ -112,7 +127,12 @@ def session_log_context(sid: str):
 
 @contextmanager
 def turn_log_context(tid: str):
-    """Context manager: all log lines inside the block carry *tid*."""
+    """Context manager: all log lines inside the block carry *tid*.
+
+    Use for scoped blocks where the turn ID should be cleaned up after.
+    For long-lived turn IDs (e.g. the full conversation turn), prefer
+    ``set_turn_id()`` which persists for the coroutine/thread lifetime.
+    """
     token = _turn_id.set(tid)
     try:
         yield

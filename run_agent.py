@@ -2684,10 +2684,7 @@ class AIAgent:
         except Exception:
             pass
 
-        # 3. Clean browser daemon sessions (browser tools removed)
-        pass
-
-        # 4. Close active child agents
+        # 3. Close active child agents
         try:
             with self._active_children_lock:
                 children = list(self._active_children)
@@ -2700,7 +2697,7 @@ class AIAgent:
         except Exception:
             pass
 
-        # 5. Close the OpenAI/httpx client
+        # 4. Close the OpenAI/httpx client
         try:
             client = getattr(self, "client", None)
             if client is not None:
@@ -3611,7 +3608,6 @@ class AIAgent:
         """
         try:
             from hermes_cli.config import load_config
-            _lookup_supports_vision = lambda m: None  # agent.image_routing removed
             cfg = load_config()
             provider = (getattr(self, "provider", "") or "").strip()
             model = (getattr(self, "model", "") or "").strip()
@@ -3894,9 +3890,7 @@ class AIAgent:
         Regression for #11976; mirrors the opencode-go fix for #5211
         (commit f77be22c), which extended this same allowlist."""
         if (getattr(self, "provider", "") or "").lower() in {
-            "alibaba", "minimax", "minimax-cn",
-            # dead providers removed
-            "xiaomi",
+            "alibaba", "minimax", "minimax-cn", "xiaomi",
         }:
             return True
         base = (getattr(self, "base_url", "") or "").lower()
@@ -4330,18 +4324,6 @@ class AIAgent:
         """
         result = self.run_conversation(message, stream_callback=stream_callback)
         return result["final_response"]
-
-    def _run_codex_app_server_turn(
-        self,
-        *,
-        user_message: str,
-        original_user_message: Any,
-        messages: List[Dict[str, Any]],
-        effective_task_id: str,
-        should_review_memory: bool = False,
-    ) -> Dict[str, Any]:
-        """Forwarder — see ``agent.codex_runtime.run_codex_app_server_turn``."""
-        raise NotImplementedError("agent.codex_runtime removed")
 
 def main(
     query: str = None,
